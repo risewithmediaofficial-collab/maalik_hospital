@@ -223,12 +223,8 @@ export default function AboutPage() {
 
               {/* Lead Doctor - Clean on plain bg with no border */}
               <div className="mt-6 w-full max-w-sm p-4 rounded-2xl bg-[#FAF7FA] flex items-center gap-3.5 text-left">
-                <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 bg-white">
-                  <img
-                    src="/images/doctors/dr.thasleem.png"
-                    alt="Dr. Z. Thasleem"
-                    className="w-full h-full object-cover object-top"
-                  />
+                <div className="w-12 h-12 rounded-full overflow-hidden shrink-0 bg-[#F5EEF4] flex items-center justify-center text-[#680858]">
+                  <Users className="w-6 h-6" />
                 </div>
                 <div>
                   <span className="block text-[0.65rem] font-bold text-[#680858] uppercase tracking-wider">

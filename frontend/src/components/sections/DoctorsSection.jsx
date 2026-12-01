@@ -8,14 +8,14 @@ const DOCTORS = [
     name: 'Dr. Ismail Malik',
     speciality: 'Trauma & Joint Replacement',
     role: 'Director & Specialist Consultant',
-    image: '/images/doctors/dr.malik.png',
+    image: '',
     fallbackBg: 'bg-gradient-to-tr from-sky-100 to-teal-50',
   },
   {
     name: 'Dr. Z. Thasleem',
     speciality: 'Obstetrics & Gynaecology',
     role: 'Co-Director & Specialist Consultant',
-    image: '/images/doctors/dr.thasleem.png',
+    image: '',
     fallbackBg: 'bg-gradient-to-tr from-purple-100 to-pink-50',
   },
 ]
@@ -69,24 +69,30 @@ export default function DoctorsSection() {
                 <div
                   className={`aspect-[4/4.5] relative overflow-hidden ${doctor.fallbackBg}`}
                 >
-                  <img
-                    src={doctor.image}
-                    alt={`${doctor.name} - ${doctor.speciality}`}
-                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                    onError={(e) => {
-                      e.target.style.display = 'none'
-                      e.target.nextElementSibling.style.display = 'flex'
-                    }}
-                  />
-                  {/* Fallback Vector Card */}
-                  <div className="hidden w-full h-full p-6 flex-col justify-center items-center text-center">
-                    <div className="w-20 h-20 rounded-full bg-white/80 shadow-md flex items-center justify-center text-[#007C88] mb-3">
-                      <UserCheck className="w-10 h-10" />
+                  {doctor.image ? (
+                    <img
+                      src={doctor.image}
+                      alt={`${doctor.name} - ${doctor.speciality}`}
+                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+                      onError={(e) => {
+                        e.target.style.display = 'none'
+                        e.target.nextElementSibling.style.display = 'flex'
+                      }}
+                    />
+                  ) : null}
+                  {/* Empty Icon Placeholder */}
+                  <div
+                    className={`${
+                      doctor.image ? 'hidden' : 'flex'
+                    } w-full h-full p-6 flex-col justify-center items-center text-center`}
+                  >
+                    <div className="w-24 h-24 rounded-full bg-white/90 shadow-md flex items-center justify-center text-[#007C88] mb-3">
+                      <UserCheck className="w-11 h-11" />
                     </div>
                     <span className="font-bold text-[#173C4B] text-base">
                       {doctor.name}
                     </span>
-                    <span className="text-xs text-[#007C88]">
+                    <span className="text-xs text-[#007C88] font-medium mt-0.5">
                       {doctor.role}
                     </span>
                   </div>

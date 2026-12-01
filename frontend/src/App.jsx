@@ -11,6 +11,7 @@ import BlogPage from './pages/BlogPage'
 import GalleryPage from './pages/GalleryPage'
 import ContactPage from './pages/ContactPage'
 import TestimonialsPage from './pages/TestimonialsPage'
+import VideoStoryPage from './pages/VideoStoryPage'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="facilities" element={<FacilitiesPage />} />
         <Route path="lab-diagnostics" element={<LabDiagnosticsPage />} />
         <Route path="testimonials" element={<TestimonialsPage />} />
+        <Route path="testimonials/:videoSlug" element={<VideoStoryPage />} />
         <Route path="blog" element={<BlogPage />} />
         <Route path="gallery" element={<GalleryPage />} />
         <Route path="contact" element={<ContactPage />} />

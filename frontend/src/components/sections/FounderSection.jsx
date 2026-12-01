@@ -27,16 +27,7 @@ export default function FounderSection() {
           <div className="mt-8 sm:mt-10 flex flex-row items-center justify-center gap-8 sm:gap-14">
             <div className="text-center">
               <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-full bg-[#E6F5F6] border-2 border-[#007C88] overflow-hidden flex items-center justify-center mb-2 shadow-xs">
-                <img
-                  src="/images/doctors/dr.malik.png"
-                  alt="Dr. Ismail Malik - Director"
-                  className="w-full h-full object-cover object-top"
-                  onError={(e) => {
-                    e.target.style.display = 'none'
-                    e.target.nextElementSibling.style.display = 'flex'
-                  }}
-                />
-                <div className="hidden w-full h-full items-center justify-center text-[#007C88]">
+                <div className="flex w-full h-full items-center justify-center text-[#007C88]">
                   <Users className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
               </div>
@@ -48,16 +39,7 @@ export default function FounderSection() {
 
             <div className="text-center">
               <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-full bg-[#F7EBF5] border-2 border-[#680858] overflow-hidden flex items-center justify-center mb-2 shadow-xs">
-                <img
-                  src="/images/doctors/dr.thasleem.png"
-                  alt="Dr. Z. Thasleem - Co-Director"
-                  className="w-full h-full object-cover object-top"
-                  onError={(e) => {
-                    e.target.style.display = 'none'
-                    e.target.nextElementSibling.style.display = 'flex'
-                  }}
-                />
-                <div className="hidden w-full h-full items-center justify-center text-[#680858]">
+                <div className="flex w-full h-full items-center justify-center text-[#680858]">
                   <Users className="w-7 h-7 sm:w-8 sm:h-8" />
                 </div>
               </div>
