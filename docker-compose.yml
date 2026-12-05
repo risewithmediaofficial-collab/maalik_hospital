@@ -38,7 +38,7 @@ services:
     container_name: maalik-hospital-frontend
     restart: always
     ports:
-      - "95:80"
+      - "8095:80"
     depends_on:
       - backend
     networks:
