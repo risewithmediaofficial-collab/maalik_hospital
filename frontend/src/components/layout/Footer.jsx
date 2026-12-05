@@ -181,8 +181,17 @@ export default function Footer() {
         <Container>
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
             <p>© {currentYear} Malik Life Care Hospital, Krishnagiri. All rights reserved.</p>
-            <p className="flex items-center gap-1">
-              Developed for Malik Life Care Hospital with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
+            <p className="flex flex-wrap items-center justify-center gap-1">
+              Developed by{' '}
+              <a
+                href="https://risewithmedia.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-[#80cdd2] hover:text-white transition-colors"
+              >
+                risewithmedia.com
+              </a>{' '}
+              with <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
             </p>
           </div>
         </Container>

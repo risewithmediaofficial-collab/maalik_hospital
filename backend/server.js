@@ -1,0 +1,51 @@
+import 'dotenv/config'
+import express from 'express'
+import cors from 'cors'
+import { connectDB, getDbState } from './config/db.js'
+import authRoutes from './routes/authRoutes.js'
+import bookingRoutes from './routes/bookingRoutes.js'
+import adminRoutes from './routes/adminRoutes.js'
+import { ensureDefaultAccounts } from './services/seedService.js'
+
+const app = express()
+const PORT = Number(process.env.PORT || 8787)
+
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN || true,
+    credentials: true,
+  })
+)
+app.use(express.json())
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    database: 'mongodb',
+    state: getDbState(),
+  })
+})
+
+app.use('/api/auth', authRoutes)
+app.use('/api/admin', adminRoutes)
+app.use('/api', bookingRoutes)
+
+app.use((err, _req, res, _next) => {
+  const status = err.statusCode || 500
+  res.status(status).json({
+    error: err.message || 'Internal server error',
+    ...(err.errors ? { errors: err.errors } : {}),
+  })
+})
+
+connectDB()
+  .then(async () => {
+    await ensureDefaultAccounts()
+    app.listen(PORT, () => {
+      console.log(`Maalik Hospital Backend (MongoDB) running on http://localhost:${PORT}`)
+    })
+  })
+  .catch((err) => {
+    console.error('MongoDB connection failed:', err.message)
+    process.exit(1)
+  })

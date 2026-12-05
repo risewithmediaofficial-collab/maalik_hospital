@@ -1,7 +1,10 @@
-import { FlaskConical, Search, Calendar, Clock, ClipboardCheck, UserCheck, ArrowRight, ShieldCheck } from 'lucide-react'
-import { useState } from 'react'
+import { FlaskConical, Search, Calendar, Clock, ClipboardCheck, UserCheck, ArrowRight, ShieldCheck, AlertCircle, Building2, Video, LogIn } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { Container, Badge, Button, Card } from '../components/ui/index'
 import { useForm } from '../hooks/index'
+import { useAuth } from '../context/AuthContext'
+import { fetchSlotAvailability, createBooking } from '../services/bookingApi'
 
 const labTests = [
   { id: 1, name: 'Complete Blood Count (CBC)', duration: '30 min', prep: 'No fasting required', processing: 'Same day' },
@@ -17,10 +20,17 @@ const labTests = [
 ]
 
 export default function LabDiagnosticsPage() {
+  const { user } = useAuth()
   const [step, setStep] = useState(1)
   const [selectedTest, setSelectedTest] = useState(null)
   const [selectedDate, setSelectedDate] = useState('')
   const [selectedSlot, setSelectedSlot] = useState('')
+  const [bookingMode, setBookingMode] = useState('offline')
+  const [slotAvailability, setSlotAvailability] = useState([])
+  const [slotsLoading, setSlotsLoading] = useState(false)
+  const [bookingResult, setBookingResult] = useState(null)
+  const [bookingError, setBookingError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const { values, handleChange, isSubmitted, setIsSubmitted } = useForm({
     patientName: '',
@@ -33,16 +43,55 @@ export default function LabDiagnosticsPage() {
     t.name.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  const slots = [
+  const defaultSlots = [
     '08:00 AM', '08:30 AM', '09:00 AM', '09:30 AM',
     '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
     '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM',
     '04:00 PM', '04:30 PM',
   ]
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (!selectedDate) return
+    let active = true
+    setSlotsLoading(true)
+    fetchSlotAvailability({ date: selectedDate, mode: bookingMode, type: 'lab' })
+      .then((res) => {
+        if (active) setSlotAvailability(res.slots || [])
+      })
+      .catch(() => {
+        if (active) setSlotAvailability([])
+      })
+      .finally(() => {
+        if (active) setSlotsLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedDate, bookingMode])
+
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    setIsSubmitted(true)
+    setBookingError('')
+    setSubmitting(true)
+    try {
+      const res = await createBooking({
+        bookingType: 'lab',
+        bookingMode,
+        testName: selectedTest?.name || '',
+        date: selectedDate,
+        slot: selectedSlot,
+        patientName: values.patientName,
+        phone: values.phone,
+        email: values.email,
+        notes: values.notes,
+      })
+      setBookingResult(res.booking)
+      setIsSubmitted(true)
+    } catch (err) {
+      setBookingError(err.message || 'Could not confirm lab slot. Please try another slot.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const stepLabels = ['Select Test', 'Instructions', 'Pick Date', 'Time Slot', 'Confirmation']
@@ -116,6 +165,11 @@ export default function LabDiagnosticsPage() {
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-[#173C4B] mb-2">
                   Lab Test Slot Booked!
                 </h2>
+                {bookingResult?.reference && (
+                  <p className="text-xs sm:text-sm text-[#007C88] font-bold mb-2">
+                    Reference ID: {bookingResult.reference} ({bookingMode === 'online' ? 'Online / Home Collection' : 'Offline Hospital Lab'})
+                  </p>
+                )}
                 <p className="text-sm text-[#4A6568] mb-1">
                   Patient: <strong>{values.patientName}</strong> · Phone: <strong>{values.phone}</strong>
                 </p>
@@ -126,6 +180,8 @@ export default function LabDiagnosticsPage() {
                   onClick={() => {
                     setStep(1)
                     setSelectedTest(null)
+                    setSelectedSlot('')
+                    setBookingResult(null)
                     setIsSubmitted(false)
                   }}
                   className="btn-teal px-7 py-3.5 rounded-full font-bold text-sm"
@@ -286,24 +342,75 @@ export default function LabDiagnosticsPage() {
                 {step === 4 && (
                   <Card>
                     <h2 className="text-lg sm:text-xl font-extrabold text-[#173C4B] mb-1">
-                      Step 4: Select 30-Minute Time Slot
+                      Step 4: Select Mode &amp; 30-Minute Time Slot
                     </h2>
                     <p className="text-xs text-[#6B8A8D] mb-4">
-                      Available lab sample collection slots on {selectedDate}:
+                      Choose Offline (Hospital Lab Visit) or Online (Home Collection / E-Report) on {selectedDate}:
                     </p>
 
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookingMode('offline')
+                          setSelectedSlot('')
+                        }}
+                        className={`p-3.5 rounded-xl border-2 text-left flex items-center gap-3 transition-all ${
+                          bookingMode === 'offline'
+                            ? 'border-[#007C88] bg-[#E6F5F6]/50'
+                            : 'border-gray-200 bg-white'
+                        }`}
+                      >
+                        <Building2 className="w-5 h-5 text-[#007C88] shrink-0" />
+                        <div>
+                          <div className="text-xs font-extrabold text-[#173C4B]">Offline — Hospital Lab Visit</div>
+                          <div className="text-[0.7rem] text-[#6B8A8D]">Visit Malik Life Care Diagnostics</div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookingMode('online')
+                          setSelectedSlot('')
+                        }}
+                        className={`p-3.5 rounded-xl border-2 text-left flex items-center gap-3 transition-all ${
+                          bookingMode === 'online'
+                            ? 'border-[#680858] bg-[#F5EEF4]/60'
+                            : 'border-gray-200 bg-white'
+                        }`}
+                      >
+                        <Video className="w-5 h-5 text-[#680858] shrink-0" />
+                        <div>
+                          <div className="text-xs font-extrabold text-[#173C4B]">Online — Home Sample / E-Report</div>
+                          <div className="text-[0.7rem] text-[#6B8A8D]">Book remote collection &amp; e-report</div>
+                        </div>
+                      </button>
+                    </div>
+
+                    {slotsLoading && (
+                      <p className="text-xs text-[#007C88] font-medium mb-2">Checking live slot availability...</p>
+                    )}
+
                     <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 sm:gap-2.5">
-                      {slots.map((slot) => (
+                      {(slotAvailability.length > 0
+                        ? slotAvailability
+                        : defaultSlots.map((t) => ({ time: t, available: true }))
+                      ).map((slotObj) => (
                         <button
-                          key={slot}
-                          onClick={() => setSelectedSlot(slot)}
+                          key={slotObj.time}
+                          type="button"
+                          disabled={!slotObj.available}
+                          onClick={() => setSelectedSlot(slotObj.time)}
                           className={`py-3 px-2 rounded-xl text-xs font-bold transition-all border ${
-                            selectedSlot === slot
+                            !slotObj.available
+                              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed line-through'
+                              : selectedSlot === slotObj.time
                               ? 'bg-[#007C88] text-white border-[#007C88] shadow-sm'
                               : 'bg-white text-[#173C4B] border-gray-200 hover:border-[#007C88]'
                           }`}
                         >
-                          {slot}
+                          {slotObj.time}
                         </button>
                       ))}
                     </div>
@@ -341,10 +448,34 @@ export default function LabDiagnosticsPage() {
                       </h4>
                       <div className="text-xs sm:text-sm text-[#173C4B] space-y-0.5">
                         <p><strong>Test:</strong> {selectedTest?.name}</p>
-                        <p><strong>Scheduled:</strong> {selectedDate} at {selectedSlot}</p>
+                        <p><strong>Scheduled:</strong> {selectedDate} at {selectedSlot} ({bookingMode === 'online' ? 'Online' : 'Offline'})</p>
                       </div>
                     </div>
 
+                    {!user ? (
+                      <div className="p-6 rounded-2xl bg-[#F9FBFC] border border-gray-200 text-center space-y-3">
+                        <p className="text-sm font-bold text-[#173C4B]">
+                          Please sign in or create an account to confirm your lab slot.
+                        </p>
+                        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => setStep(4)}
+                            className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-bold text-[#4A6568] hover:bg-gray-100"
+                          >
+                            Back
+                          </button>
+                          <Link
+                            to="/login"
+                            state={{ from: '/lab-diagnostics' }}
+                            className="btn-teal px-7 py-3 rounded-full text-sm font-bold inline-flex items-center gap-2"
+                          >
+                            <LogIn className="w-4 h-4 text-white" />
+                            <span className="text-white">Login / Sign Up to Book</span>
+                          </Link>
+                        </div>
+                      </div>
+                    ) : (
                     <form onSubmit={handleSubmit} className="space-y-4">
                       <div>
                         <label className="block text-xs font-bold text-[#173C4B] mb-1 uppercase tracking-wider">
@@ -404,6 +535,13 @@ export default function LabDiagnosticsPage() {
                         />
                       </div>
 
+                      {bookingError && (
+                        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{bookingError}</span>
+                        </div>
+                      )}
+
                       <div className="mt-6 flex flex-col sm:flex-row gap-3 pt-2">
                         <button
                           type="button"
@@ -414,13 +552,17 @@ export default function LabDiagnosticsPage() {
                         </button>
                         <button
                           type="submit"
-                          className="btn-purple flex-1 py-3.5 rounded-full font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-95"
+                          disabled={submitting}
+                          className="btn-purple flex-1 py-3.5 rounded-full font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-md hover:shadow-lg active:scale-95 disabled:opacity-50"
                         >
                           <FlaskConical className="w-5 h-5 text-white" />
-                          <span className="text-white font-bold">Confirm Lab Test Booking</span>
+                          <span className="text-white font-bold">
+                            {submitting ? 'Confirming Slot...' : 'Confirm Lab Test Booking'}
+                          </span>
                         </button>
                       </div>
                     </form>
+                    )}
                   </Card>
                 )}
               </>

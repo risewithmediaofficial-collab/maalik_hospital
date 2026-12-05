@@ -1,0 +1,52 @@
+services:
+  database:
+    image: mongo:7.0
+    container_name: maalik-hospital-mongodb
+    restart: always
+    ports:
+      - "27030:27017"
+    environment:
+      - MONGO_INITDB_DATABASE=maalik_hospital
+    volumes:
+      - maalik_mongodb_data:/data/db
+    networks:
+      - maalik-net
+
+  backend:
+    build: ./backend
+    container_name: maalik-hospital-backend
+    restart: always
+    ports:
+      - "5014:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://database:27017/maalik_hospital
+      - JWT_SECRET=${JWT_SECRET:-maalik-hospital-jwt-secret-change-me}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@maliklifecare.com}
+      - ADMIN_PHONE=${ADMIN_PHONE:-9944825586}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-Admin@1234}
+      - DOCTOR_DEFAULT_PASSWORD=${DOCTOR_DEFAULT_PASSWORD:-Doctor@1234}
+    depends_on:
+      - database
+    networks:
+      - maalik-net
+
+  frontend:
+    build: ./frontend
+    container_name: maalik-hospital-frontend
+    restart: always
+    ports:
+      - "95:80"
+    depends_on:
+      - backend
+    networks:
+      - maalik-net
+
+networks:
+  maalik-net:
+    driver: bridge
+
+volumes:
+  maalik_mongodb_data:

@@ -12,9 +12,12 @@ import {
   X,
   Phone,
   Video,
+  LogIn,
+  LogOut,
 } from 'lucide-react'
 import { HOSPITAL } from '../../data/constants'
 import { MalikLogo } from '../common/BrandLogo'
+import { useAuth } from '../../context/AuthContext'
 
 const NAV_ITEMS = [
   { label: 'Home', path: '/', icon: Home },
@@ -31,6 +34,7 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
+  const { user, logout } = useAuth()
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20)
@@ -52,14 +56,14 @@ export default function Navbar() {
       }`}
     >
       <div className="section-container">
-        <nav className="flex items-center justify-between gap-4">
+        <nav className="flex items-center justify-between gap-2 xl:gap-4">
           {/* Logo */}
           <Link to="/" className="shrink-0 flex items-center">
             <MalikLogo />
           </Link>
 
           {/* Center Navigation Pill Bar (MedixWeb aesthetic) */}
-          <div className="hidden lg:flex items-center gap-1.5 bg-[#F4F7F7] px-3 py-1.5 rounded-full border border-gray-200/80 shadow-2xs">
+          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 bg-[#F4F7F7] px-2 xl:px-3 py-1.5 rounded-full border border-gray-200/80 shadow-2xs">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const isActive =
@@ -71,13 +75,13 @@ export default function Navbar() {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all duration-200 ${
+                  className={`flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full text-[11px] xl:text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-200 ${
                     isActive
                       ? 'bg-[#007C88] !text-white shadow-xs'
                       : 'text-[#364B4D] hover:text-[#007C88] hover:bg-white/90'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span className={isActive ? '!text-white' : ''}>{item.label}</span>
                 </Link>
               )
@@ -86,20 +90,53 @@ export default function Navbar() {
             {/* Search Icon Button */}
             <button
               onClick={() => setSearchOpen(!searchOpen)}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#4A6568] hover:text-[#007C88] hover:bg-white transition-colors ml-1"
+              className="w-7 h-7 xl:w-8 xl:h-8 rounded-full flex items-center justify-center text-[#4A6568] hover:text-[#007C88] hover:bg-white transition-colors ml-0.5 shrink-0"
               aria-label="Search hospital services"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-3.5 h-3.5 xl:w-4 xl:h-4" />
             </button>
           </div>
 
-          {/* Right Action: Contact Us CTA */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right Action: Login / Portal / Book Slot / Contact Us CTA */}
+          <div className="flex items-center gap-1.5 xl:gap-2.5 shrink-0">
+            {(user?.role === 'admin' || user?.role === 'doctor') && (
+              <Link
+                to="/admin"
+                className="hidden sm:inline-flex items-center gap-1 text-[11px] xl:text-xs font-bold px-3 py-2 rounded-full bg-[#F5EEF4] text-[#680858] hover:bg-[#ecd9e9] transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>{user.role === 'admin' ? 'Admin' : 'Doctor'}</span>
+              </Link>
+            )}
+            {user ? (
+              <button
+                type="button"
+                onClick={logout}
+                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3 xl:px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-red-300 hover:text-red-600 transition-colors whitespace-nowrap shrink-0"
+                title={`Signed in as ${user.name}`}
+              >
+                <span className="max-w-[90px] truncate">{user.name}</span>
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3 xl:px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-[#007C88] hover:text-[#007C88] transition-colors whitespace-nowrap shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5 shrink-0" />
+                <span>Login</span>
+              </Link>
+            )}
+            <Link
+              to="/book-appointment"
+              className="btn-teal hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-4 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
+            >
+              <span className="text-white font-bold">Book Slot</span>
+            </Link>
             <Link
               to="/contact"
-              className="btn-purple hidden sm:inline-flex items-center gap-2 text-xs md:text-sm font-bold px-5 py-2.5 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95"
+              className="btn-purple hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-5 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
             >
-              <Phone className="w-4 h-4 text-white" />
+              <Phone className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-white shrink-0" />
               <span className="text-white font-bold">Contact Us</span>
             </Link>
 
@@ -164,6 +201,38 @@ export default function Navbar() {
             })}
 
             <div className="pt-4 border-t border-gray-100 flex flex-col gap-2.5">
+              {(user?.role === 'admin' || user?.role === 'doctor') && (
+                <Link
+                  to="/admin"
+                  className="w-full flex items-center justify-center gap-2 bg-[#F5EEF4] text-[#680858] font-bold py-3 rounded-xl text-sm"
+                >
+                  <span>{user.role === 'admin' ? 'Admin Portal' : 'Doctor Portal'}</span>
+                </Link>
+              )}
+              {user ? (
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full flex items-center justify-center gap-2 bg-gray-100 text-[#173C4B] font-bold py-3 rounded-xl text-sm"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>Logout ({user.name})</span>
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="w-full flex items-center justify-center gap-2 border border-[#007C88] text-[#007C88] font-bold py-3 rounded-xl text-sm"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>Patient Login / Register</span>
+                </Link>
+              )}
+              <Link
+                to="/book-appointment"
+                className="btn-teal w-full flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl text-sm shadow-sm"
+              >
+                <span className="text-white font-bold">Book Online / Offline Slot</span>
+              </Link>
               <Link
                 to="/contact"
                 className="btn-purple w-full flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl text-sm shadow-sm"
