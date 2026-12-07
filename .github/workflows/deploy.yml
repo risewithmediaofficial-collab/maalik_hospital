@@ -24,26 +24,36 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD || secrets.SERVER_PASSWORD }}
           script: |
             set -eu
-            cd /docker/maalik_hospital
+            DEPLOY_DIR="/docker/maalik_hospital"
+            REPO_URL="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
 
-            echo "Before deploy: $(git rev-parse --short HEAD)"
-            if ! git diff --quiet || ! git diff --cached --quiet; then
-              echo "Stashing local tracked modifications before deploy..."
-              git stash push -m "auto-backup-before-deploy-$(date +%s)" || true
+            if [ ! -d "$DEPLOY_DIR/.git" ]; then
+              mkdir -p "$DEPLOY_DIR"
+              cd "$DEPLOY_DIR"
+              git init -b main
+              git remote add origin "$REPO_URL"
+            else
+              cd "$DEPLOY_DIR"
             fi
 
-            GIT_TERMINAL_PROMPT=0 git fetch --no-tags "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" +refs/heads/main:refs/remotes/origin/main
+            echo "Before deploy: $(git rev-parse --short HEAD 2>/dev/null || echo 'none')"
+            if git rev-parse --verify HEAD >/dev/null 2>&1; then
+              if ! git diff --quiet || ! git diff --cached --quiet; then
+                echo "Stashing local tracked modifications before deploy..."
+                git stash push -m "auto-backup-before-deploy-$(date +%s)" || true
+              fi
+            fi
+
+            GIT_TERMINAL_PROMPT=0 git fetch --no-tags "$REPO_URL" +refs/heads/main:refs/remotes/origin/main
             git reset --hard origin/main
             echo "Deploying commit: $(git rev-parse --short HEAD)"
 
             # Validate Docker Compose configuration before deploying
             docker compose config -q
 
-            # Build new images while the live site stays online
+            # Build and restart application services (database stays running untouched)
             docker compose build backend frontend
-
-            # Deploy only application services; never touch MongoDB or volumes
-            docker compose up -d --no-deps backend frontend
+            docker compose up -d backend frontend
 
             docker compose ps
             echo "Deployment complete."
