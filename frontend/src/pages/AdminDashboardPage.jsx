@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
 import {
   Shield,
   Users,
@@ -11,7 +10,6 @@ import {
   Search,
   Stethoscope,
   AlertCircle,
-  ArrowLeft,
   LogOut,
   Video,
   FileText,
@@ -303,27 +301,23 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#F9FBFC] flex flex-col">
-      {/* Standalone Admin / Doctor Portal Top Bar */}
+      {/* Standalone Admin / Doctor Portal Top Bar (No Website Navbar/Links) */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <Container>
           <div className="py-3 flex items-center justify-between gap-3">
-            <Link to="/" className="shrink-0">
+            <div className="flex items-center gap-3 shrink-0">
               <MalikLogo />
-            </Link>
+              <span className="hidden sm:inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-[#F5EEF4] text-[#680858]">
+                {isAdmin ? 'Admin Portal' : 'Doctor Portal'}
+              </span>
+            </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A6568] hover:text-[#007C88] transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Hospital Website</span>
-              </Link>
               <button
                 type="button"
                 onClick={logout}
                 className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-red-300 hover:text-red-600 transition-colors"
               >
-                <span className="max-w-[110px] truncate">{user?.name}</span>
+                <span className="max-w-[130px] truncate">{user?.name}</span>
                 <LogOut className="w-3.5 h-3.5 shrink-0" />
               </button>
             </div>
