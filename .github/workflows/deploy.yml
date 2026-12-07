@@ -1,0 +1,49 @@
+name: Deploy to Hostinger VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Deploy Application Services
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            set -eu
+            cd /docker/maalik_hospital
+
+            echo "Before deploy: $(git rev-parse --short HEAD)"
+            if ! git diff --quiet || ! git diff --cached --quiet; then
+              echo "Stashing local tracked modifications before deploy..."
+              git stash push -m "auto-backup-before-deploy-$(date +%s)" || true
+            fi
+
+            GIT_TERMINAL_PROMPT=0 git fetch --no-tags "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" +refs/heads/main:refs/remotes/origin/main
+            git reset --hard origin/main
+            echo "Deploying commit: $(git rev-parse --short HEAD)"
+
+            # Validate Docker Compose configuration before deploying
+            docker compose config -q
+
+            # Build new images while the live site stays online
+            docker compose build backend frontend
+
+            # Deploy only application services; never touch MongoDB or volumes
+            docker compose up -d --no-deps backend frontend
+
+            docker compose ps
+            echo "Deployment complete."
