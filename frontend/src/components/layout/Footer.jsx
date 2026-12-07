@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Phone, Mail, MapPin, Clock, ArrowRight, Heart } from 'lucide-react'
-import { HOSPITAL, DEPARTMENTS } from '../../data/constants'
+import { HOSPITAL } from '../../data/constants'
 import { Container } from '../ui/index'
 import { MalikLogo, VaarisLogo } from '../common/BrandLogo'
 
@@ -17,21 +17,20 @@ export default function Footer() {
   ]
 
   const patientLinks = [
-    { label: 'Patient Video Stories', path: '/testimonials' },
+    { label: 'Book Consultation Slot', path: '/book-appointment', externalTab: true },
     { label: 'Book Lab Test', path: '/lab-diagnostics' },
+    { label: 'Patient Video Stories', path: '/testimonials' },
     { label: 'Specialist Doctors', path: '/doctors' },
     { label: 'Health Blog', path: '/blog' },
-    { label: 'Emergency Support 24/7', path: '/contact' },
+    { label: 'All 11 Specialities', path: '/departments' },
   ]
-
-  const topDepartments = DEPARTMENTS.slice(0, 6)
 
   return (
     <footer className="bg-[#0D242D] text-white">
       {/* Pre-Footer Action Banner */}
       <div className="bg-gradient-to-r from-[#007C88] via-[#07545B] to-[#680858] py-8 md:py-10">
         <Container>
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
             <div>
               <h3 className="text-2xl md:text-3xl font-extrabold text-white">
                 Need Immediate Medical Assistance?
@@ -40,17 +39,19 @@ export default function Footer() {
                 Our priority emergency teams and specialists are on standby 24/7 in Krishnagiri.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3">
+            <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3 shrink-0">
               <Link
-                to="/contact"
-                className="inline-flex items-center justify-center gap-2 bg-white text-[#173C4B] font-bold text-sm px-7 py-3.5 rounded-full hover:bg-gray-100 transition-all shadow-md active:scale-95 text-center"
+                to="/book-appointment"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 bg-white text-[#173C4B] font-bold text-sm px-7 py-3.5 rounded-full hover:bg-gray-100 transition-all shadow-md active:scale-95 text-center whitespace-nowrap"
               >
-                Contact Hospital Desk
+                Book Slot Online
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
                 href={`tel:${HOSPITAL.phone}`}
-                className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-7 py-3.5 rounded-full transition-all shadow-md active:scale-95 text-center"
+                className="inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold text-sm px-7 py-3.5 rounded-full transition-all shadow-md active:scale-95 text-center whitespace-nowrap"
               >
                 <Phone className="w-4 h-4" />
                 Emergency Call: {HOSPITAL.phone}
@@ -60,54 +61,33 @@ export default function Footer() {
         </Container>
       </div>
 
-      {/* Main Footer Content */}
-      <div className="py-12 md:py-16">
+      {/* Main Footer Content (Balanced 4-Column Layout) */}
+      <div className="py-12 md:py-14">
         <Container>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
-            {/* Brand Column (Span 4) */}
-            <div className="lg:col-span-4">
-              <Link to="/" className="inline-block mb-4">
-                <MalikLogo light={true} size="large" />
-              </Link>
-              <p className="text-gray-300 text-sm leading-relaxed mb-6">
-                Premium, patient-first multispeciality hospital in Krishnagiri. 50-bed modern facility built around ethical treatment, advanced diagnostics, and compassionate family care.
-              </p>
-
-              {/* VAARIS Co-Brand Card */}
-              <div className="bg-white/5 rounded-2xl p-4 mb-6">
-                <VaarisLogo light={true} />
-                <p className="text-xs text-purple-200/80 mt-2">
-                  Specialized Centre for Advanced Fertility, Reproductive Medicine &amp; IVF.
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Column 1: Brand & VAARIS Co-Brand (Span 4) */}
+            <div className="lg:col-span-4 space-y-5">
+              <div>
+                <Link to="/" className="inline-block mb-3">
+                  <MalikLogo light={true} size="large" />
+                </Link>
+                <p className="text-gray-300 text-sm leading-relaxed text-justify">
+                  Patient-first multispeciality hospital in Krishnagiri. 50-bed modern facility built around ethical treatment, advanced diagnostics, and compassionate family care.
                 </p>
               </div>
 
-              <div className="space-y-3 text-sm text-gray-300">
-                <div className="flex items-start gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#80cdd2] shrink-0 mt-1" />
-                  <span>{HOSPITAL.address}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Phone className="w-4 h-4 text-[#80cdd2] shrink-0" />
-                  <a href={`tel:${HOSPITAL.phone}`} className="hover:text-white transition-colors">
-                    {HOSPITAL.phone}
-                  </a>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Mail className="w-4 h-4 text-[#80cdd2] shrink-0" />
-                  <a href={`mailto:${HOSPITAL.email}`} className="hover:text-white transition-colors">
-                    {HOSPITAL.email}
-                  </a>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="text-emerald-300 font-semibold">24/7 Emergency &amp; Trauma Standby</span>
-                </div>
+              {/* VAARIS Co-Brand Card */}
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+                <VaarisLogo light={true} />
+                <p className="text-xs text-purple-200/85 mt-2 leading-relaxed">
+                  Specialized Centre for Advanced Fertility, Reproductive Medicine &amp; IVF.
+                </p>
               </div>
             </div>
 
-            {/* Quick Links (Span 2) */}
+            {/* Column 2: Navigation (Span 2) */}
             <div className="lg:col-span-2">
-              <h4 className="text-base font-bold text-white mb-4 tracking-wide uppercase text-xs text-teal-400">
+              <h4 className="font-bold mb-4 tracking-wider uppercase text-xs text-[#80cdd2]">
                 Navigation
               </h4>
               <ul className="space-y-2.5 text-sm">
@@ -117,17 +97,17 @@ export default function Footer() {
                       to={link.path}
                       className="text-gray-300 hover:text-white transition-colors flex items-center gap-2"
                     >
-                      <ArrowRight className="w-3 h-3 text-[#007C88]" />
-                      {link.label}
+                      <ArrowRight className="w-3 h-3 text-[#007C88] shrink-0" />
+                      <span>{link.label}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Patient Services (Span 3) */}
+            {/* Column 3: Patient Services (Span 3) */}
             <div className="lg:col-span-3">
-              <h4 className="text-base font-bold text-white mb-4 tracking-wide uppercase text-xs text-teal-400">
+              <h4 className="font-bold mb-4 tracking-wider uppercase text-xs text-[#80cdd2]">
                 Patient Services
               </h4>
               <ul className="space-y-2.5 text-sm">
@@ -135,42 +115,46 @@ export default function Footer() {
                   <li key={link.label}>
                     <Link
                       to={link.path}
+                      {...(link.externalTab
+                        ? { target: '_blank', rel: 'noopener noreferrer' }
+                        : {})}
                       className="text-gray-300 hover:text-white transition-colors flex items-center gap-2"
                     >
-                      <ArrowRight className="w-3 h-3 text-[#007C88]" />
-                      {link.label}
+                      <ArrowRight className="w-3 h-3 text-[#007C88] shrink-0" />
+                      <span>{link.label}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
 
-            {/* Specialities (Span 3) */}
+            {/* Column 4: Contact & Hours (Span 3) */}
             <div className="lg:col-span-3">
-              <h4 className="text-base font-bold text-white mb-4 tracking-wide uppercase text-xs text-teal-400">
-                Specialities
+              <h4 className="font-bold mb-4 tracking-wider uppercase text-xs text-[#80cdd2]">
+                Contact &amp; Location
               </h4>
-              <ul className="space-y-2.5 text-sm">
-                {topDepartments.map((dept) => (
-                  <li key={dept.slug}>
-                    <Link
-                      to={`/departments/${dept.slug}`}
-                      className="text-gray-300 hover:text-white transition-colors flex items-center gap-2"
-                    >
-                      <ArrowRight className="w-3 h-3 text-[#007C88]" />
-                      {dept.name}
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <Link
-                    to="/departments"
-                    className="text-[#80cdd2] hover:text-white transition-colors font-semibold text-xs mt-2 inline-block"
-                  >
-                    View All 11 Speciality Departments →
-                  </Link>
-                </li>
-              </ul>
+              <div className="space-y-3.5 text-sm text-gray-300">
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="w-4 h-4 text-[#80cdd2] shrink-0 mt-1" />
+                  <span className="leading-relaxed">{HOSPITAL.address}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone className="w-4 h-4 text-[#80cdd2] shrink-0" />
+                  <a href={`tel:${HOSPITAL.phone}`} className="hover:text-white transition-colors font-semibold">
+                    {HOSPITAL.phone}
+                  </a>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Mail className="w-4 h-4 text-[#80cdd2] shrink-0" />
+                  <a href={`mailto:${HOSPITAL.email}`} className="hover:text-white transition-colors break-all">
+                    {HOSPITAL.email}
+                  </a>
+                </div>
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/20 text-xs text-emerald-300 font-semibold">
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span>24/7 Emergency &amp; Trauma</span>
+                </div>
+              </div>
             </div>
           </div>
         </Container>
