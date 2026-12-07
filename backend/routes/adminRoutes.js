@@ -10,6 +10,9 @@ import {
   listBlockedSlots,
   createBlockedSlot,
   deleteBlockedSlot,
+  listMedicines,
+  createMedicine,
+  deleteMedicine,
 } from '../services/adminService.js'
 
 const router = Router()
@@ -56,6 +59,33 @@ router.post('/blocked-slots', requireRole('admin', 'doctor'), async (req, res, n
 router.delete('/blocked-slots/:id', requireRole('admin', 'doctor'), async (req, res, next) => {
   try {
     const result = await deleteBlockedSlot(req.params.id)
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.get('/medicines', requireRole('admin', 'doctor'), async (_req, res, next) => {
+  try {
+    const medicines = await listMedicines()
+    res.json({ medicines })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/medicines', requireRole('admin'), async (req, res, next) => {
+  try {
+    const medicine = await createMedicine(req.body || {})
+    res.status(201).json({ medicine })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.delete('/medicines/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const result = await deleteMedicine(req.params.id)
     res.json(result)
   } catch (err) {
     next(err)

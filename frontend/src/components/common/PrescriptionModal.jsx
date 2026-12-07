@@ -1,4 +1,4 @@
-import { X, Printer, Stethoscope, Pill, FlaskConical, Calendar } from 'lucide-react'
+import { X, Printer, Stethoscope, Pill, FlaskConical, Calendar, PenTool } from 'lucide-react'
 import { HOSPITAL } from '../../data/constants'
 
 export default function PrescriptionModal({ booking, onClose }) {
@@ -11,27 +11,27 @@ export default function PrescriptionModal({ booking, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs print:static print:bg-white print:p-0"
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+        className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col print:shadow-none print:max-h-none print:rounded-none print:w-full"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="px-6 py-4 bg-gradient-to-r from-[#007C88] to-[#173C4B] text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-gradient-to-r from-[#007C88] to-[#173C4B] text-white flex items-center justify-between print:bg-white print:text-[#173C4B] print:border-b print:border-gray-300">
           <div className="flex items-center gap-2.5">
-            <Stethoscope className="w-5 h-5 text-teal-200" />
+            <Stethoscope className="w-5 h-5 text-teal-200 print:text-[#007C88]" />
             <div>
-              <h2 className="text-base font-extrabold text-white leading-tight">
-                Digital Consultation &amp; Prescription (Rx)
+              <h2 className="text-base font-extrabold text-white print:text-[#173C4B] leading-tight">
+                {HOSPITAL.name} — Digital Prescription (Rx)
               </h2>
-              <p className="text-[0.7rem] text-teal-100">
-                {HOSPITAL.name} · Ref: {booking.reference}
+              <p className="text-[0.7rem] text-teal-100 print:text-gray-600">
+                {HOSPITAL.address} · Ph: {HOSPITAL.phone} · Ref: {booking.reference}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 print:hidden">
             <button
               type="button"
               onClick={() => window.print()}
@@ -52,18 +52,20 @@ export default function PrescriptionModal({ booking, onClose }) {
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-5 text-sm text-[#173C4B]">
+        <div className="p-6 overflow-y-auto space-y-5 text-sm text-[#173C4B] print:overflow-visible">
           {/* Patient & Doctor Header */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#F9FBFC] border border-gray-100 text-xs">
             <div className="space-y-1">
-              <p><strong>Patient:</strong> {booking.patient_name}</p>
+              <p><strong>Patient Name:</strong> {booking.patient_name}</p>
               <p><strong>Phone:</strong> {booking.phone}</p>
+              {booking.email && <p><strong>Email:</strong> {booking.email}</p>}
               <p><strong>Date &amp; Slot:</strong> {booking.booking_date} · {booking.time_slot}</p>
             </div>
             <div className="space-y-1">
               <p><strong>Doctor:</strong> {c.doctorName || booking.doctor_name || 'Duty Specialist'}</p>
               <p><strong>Department:</strong> {booking.department || booking.test_name}</p>
               <p><strong>Mode:</strong> {booking.booking_mode === 'online' ? 'Online Video Consult' : 'Offline Hospital Visit'}</p>
+              <p><strong>Reference:</strong> {booking.reference}</p>
             </div>
           </div>
 
@@ -84,24 +86,26 @@ export default function PrescriptionModal({ booking, onClose }) {
           )}
 
           {/* Symptoms & Diagnosis */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {c.symptoms && (
-              <div className="p-3.5 rounded-2xl border border-gray-100 bg-white">
-                <span className="block text-[0.7rem] font-bold uppercase text-[#6B8A8D] mb-1">
-                  Chief Complaints
-                </span>
-                <p className="text-xs sm:text-sm text-[#173C4B]">{c.symptoms}</p>
-              </div>
-            )}
-            {c.diagnosis && (
-              <div className="p-3.5 rounded-2xl border border-gray-100 bg-white">
-                <span className="block text-[0.7rem] font-bold uppercase text-[#007C88] mb-1">
-                  Diagnosis
-                </span>
-                <p className="text-xs sm:text-sm font-bold text-[#173C4B]">{c.diagnosis}</p>
-              </div>
-            )}
-          </div>
+          {(c.symptoms || c.diagnosis) && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {c.symptoms && (
+                <div className="p-3.5 rounded-2xl border border-gray-100 bg-white">
+                  <span className="block text-[0.7rem] font-bold uppercase text-[#6B8A8D] mb-1">
+                    Chief Complaints
+                  </span>
+                  <p className="text-xs sm:text-sm text-[#173C4B]">{c.symptoms}</p>
+                </div>
+              )}
+              {c.diagnosis && (
+                <div className="p-3.5 rounded-2xl border border-gray-100 bg-white">
+                  <span className="block text-[0.7rem] font-bold uppercase text-[#007C88] mb-1">
+                    Diagnosis
+                  </span>
+                  <p className="text-xs sm:text-sm font-bold text-[#173C4B]">{c.diagnosis}</p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Medications */}
           {meds.length > 0 && (
@@ -131,6 +135,23 @@ export default function PrescriptionModal({ booking, onClose }) {
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* Handwritten Touch Pad Rx & Notes */}
+          {c.handwrittenNote && (
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#007C88] mb-2 flex items-center gap-1.5">
+                <PenTool className="w-3.5 h-3.5" />
+                <span>Doctor&apos;s Handwritten Rx &amp; Notes</span>
+              </h3>
+              <div className="rounded-2xl border border-gray-200 bg-white p-2 overflow-hidden">
+                <img
+                  src={c.handwrittenNote}
+                  alt="Doctor handwritten prescription and clinical notes"
+                  className="w-full h-auto rounded-xl"
+                />
               </div>
             </div>
           )}

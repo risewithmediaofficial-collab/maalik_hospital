@@ -142,3 +142,20 @@ export function deleteBlockedSlot(id) {
     method: 'DELETE',
   })
 }
+
+export function fetchMedicines() {
+  return requestJson('/api/admin/medicines')
+}
+
+export function createMedicine(payload) {
+  return requestJson('/api/admin/medicines', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteMedicine(id) {
+  return requestJson(`/api/admin/medicines/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

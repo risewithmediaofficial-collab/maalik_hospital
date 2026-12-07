@@ -904,7 +904,9 @@ export default function BookAppointmentPage() {
                             </a>
                           )}
 
-                          {(b.consultation?.diagnosis || b.consultation?.medications?.length > 0) && (
+                          {(b.consultation?.diagnosis ||
+                            b.consultation?.medications?.length > 0 ||
+                            b.consultation?.handwrittenNote) && (
                             <button
                               type="button"
                               onClick={() => setSelectedRxBooking(b)}

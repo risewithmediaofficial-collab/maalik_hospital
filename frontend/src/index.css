@@ -229,3 +229,13 @@
   text-align-last: center;
 }
 
+@media print {
+  header,
+  footer {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
+

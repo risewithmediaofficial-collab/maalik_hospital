@@ -16,10 +16,14 @@ import {
   Plus,
   X,
   Ban,
+  Pill,
+  PenTool,
+  Printer,
 } from 'lucide-react'
 import { Container, Badge, Card } from '../components/ui/index'
 import { MalikLogo } from '../components/common/BrandLogo'
 import PrescriptionModal from '../components/common/PrescriptionModal'
+import TouchRxPad from '../components/common/TouchRxPad'
 import { DEPARTMENTS } from '../data/constants'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -33,6 +37,9 @@ import {
   fetchBlockedSlots,
   createBlockedSlot,
   deleteBlockedSlot,
+  fetchMedicines,
+  createMedicine,
+  deleteMedicine,
 } from '../services/bookingApi'
 
 const TIME_SLOTS = [
@@ -61,6 +68,7 @@ export default function AdminDashboardPage() {
   const [bookings, setBookings] = useState([])
   const [users, setUsers] = useState([])
   const [blockedSlots, setBlockedSlots] = useState([])
+  const [medicines, setMedicines] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -81,7 +89,18 @@ export default function AdminDashboardPage() {
   const [advice, setAdvice] = useState('')
   const [followUpDate, setFollowUpDate] = useState('')
   const [videoLink, setVideoLink] = useState('')
+  const [handwrittenNote, setHandwrittenNote] = useState('')
+  const [showTouchPad, setShowTouchPad] = useState(false)
   const [savingRx, setSavingRx] = useState(false)
+
+  // Admin Medicine Catalog state
+  const [showMedicineForm, setShowMedicineForm] = useState(false)
+  const [medName, setMedName] = useState('')
+  const [medCategory, setMedCategory] = useState('Tablet')
+  const [medDosage, setMedDosage] = useState('1-0-1')
+  const [medDuration, setMedDuration] = useState('5 days')
+  const [medInstructions, setMedInstructions] = useState('After food')
+  const [savingMed, setSavingMed] = useState(false)
 
   // Slot Blocking / Leave state
   const [blockDate, setBlockDate] = useState(getTodayDate)
@@ -107,13 +126,15 @@ export default function AdminDashboardPage() {
     setLoading(true)
     setError('')
     try {
-      const [overview, blockedRes] = await Promise.all([
+      const [overview, blockedRes, medRes] = await Promise.all([
         fetchAdminOverview(),
         fetchBlockedSlots(),
+        fetchMedicines(),
       ])
       setStats(overview.stats || {})
       setBookings(overview.bookings || [])
       setBlockedSlots(blockedRes.blockedSlots || [])
+      setMedicines(medRes.medicines || [])
 
       if (isAdmin) {
         const userRes = await fetchAdminUsers()
@@ -150,6 +171,8 @@ export default function AdminDashboardPage() {
     setLabTestsText((c.labTests || []).join(', '))
     setAdvice(c.advice || '')
     setFollowUpDate(c.followUpDate || '')
+    setHandwrittenNote(c.handwrittenNote || '')
+    setShowTouchPad(Boolean(c.handwrittenNote))
     setVideoLink(
       b.video_link ||
         (b.booking_mode === 'online'
@@ -158,7 +181,7 @@ export default function AdminDashboardPage() {
     )
   }
 
-  const handleSaveConsultation = async (nextStatus) => {
+  const handleSaveConsultation = async (nextStatus, openPrintAfter = false) => {
     if (!consultBooking) return
     setSavingRx(true)
     setError('')
@@ -168,7 +191,7 @@ export default function AdminDashboardPage() {
         .map((s) => s.trim())
         .filter(Boolean)
 
-      await saveConsultation(consultBooking.id, {
+      const res = await saveConsultation(consultBooking.id, {
         vitals,
         symptoms,
         diagnosis,
@@ -176,15 +199,66 @@ export default function AdminDashboardPage() {
         labTests,
         advice,
         followUpDate,
+        handwrittenNote,
         video_link: videoLink,
         status: nextStatus,
       })
       setConsultBooking(null)
+      if (openPrintAfter && res?.booking) {
+        setRxBookingView(res.booking)
+      }
       loadData()
     } catch (err) {
       setError(err.message || 'Could not save consultation.')
     } finally {
       setSavingRx(false)
+    }
+  }
+
+  const handleQuickPickMedicine = (med) => {
+    setMedications((prev) => {
+      const emptyIdx = prev.findIndex((m) => !m.name.trim())
+      const entry = {
+        name: med.name,
+        dosage: med.defaultDosage || '1-0-1',
+        duration: med.defaultDuration || '5 days',
+        instructions: med.defaultInstructions || 'After food',
+      }
+      if (emptyIdx >= 0) {
+        return prev.map((m, i) => (i === emptyIdx ? entry : m))
+      }
+      return [...prev, entry]
+    })
+  }
+
+  const handleCreateMedicine = async (e) => {
+    e.preventDefault()
+    setSavingMed(true)
+    setError('')
+    try {
+      await createMedicine({
+        name: medName,
+        category: medCategory,
+        defaultDosage: medDosage,
+        defaultDuration: medDuration,
+        defaultInstructions: medInstructions,
+      })
+      setMedName('')
+      setShowMedicineForm(false)
+      loadData()
+    } catch (err) {
+      setError(err.message || 'Could not add medicine.')
+    } finally {
+      setSavingMed(false)
+    }
+  }
+
+  const handleDeleteMedicine = async (id) => {
+    try {
+      await deleteMedicine(id)
+      loadData()
+    } catch (err) {
+      setError(err.message || 'Could not remove medicine.')
     }
   }
 
@@ -382,20 +456,36 @@ export default function AdminDashboardPage() {
                   </span>
                 </button>
                 {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('access')}
-                    className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                      activeTab === 'access'
-                        ? 'bg-[#680858] text-white shadow-xs'
-                        : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                    }`}
-                  >
-                    <span>Doctors &amp; Access</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'access' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                      {users.length}
-                    </span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('medicines')}
+                      className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                        activeTab === 'medicines'
+                          ? 'bg-[#007C88] text-white shadow-xs'
+                          : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                      }`}
+                    >
+                      <span>Medicine Catalog</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'medicines' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                        {medicines.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('access')}
+                      className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                        activeTab === 'access'
+                          ? 'bg-[#680858] text-white shadow-xs'
+                          : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                      }`}
+                    >
+                      <span>Doctors &amp; Access</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'access' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                        {users.length}
+                      </span>
+                    </button>
+                  </>
                 )}
               </Card>
 
@@ -517,7 +607,9 @@ export default function AdminDashboardPage() {
                 <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
                   {filteredBookings.map((b) => {
                     const hasRx = Boolean(
-                      b.consultation?.diagnosis || b.consultation?.medications?.length
+                      b.consultation?.diagnosis ||
+                        b.consultation?.medications?.length ||
+                        b.consultation?.handwrittenNote
                     )
                     return (
                       <Card
@@ -778,6 +870,120 @@ export default function AdminDashboardPage() {
                 )}
               </div>
             </div>
+          ) : activeTab === 'medicines' ? (
+            /* Admin Only: Medicine Catalog */
+            isAdmin && (
+              <div className="space-y-4">
+                <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
+                      Hospital Medicine Catalog
+                    </h2>
+                    <p className="text-xs text-[#6B8A8D]">
+                      Medicines added here appear automatically in the Doctor Rx modal.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowMedicineForm((prev) => !prev)}
+                    className="btn-teal px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    {showMedicineForm ? <X className="w-4 h-4 text-white" /> : <Plus className="w-4 h-4 text-white" />}
+                    <span className="text-white">{showMedicineForm ? 'Close Form' : 'Add Medicine'}</span>
+                  </button>
+                </Card>
+
+                {showMedicineForm && (
+                  <Card>
+                    <form onSubmit={handleCreateMedicine} className="space-y-3.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <input
+                          type="text"
+                          value={medName}
+                          onChange={(e) => setMedName(e.target.value)}
+                          required
+                          placeholder="Medicine Name (e.g. Paracetamol 500mg) *"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                        <select
+                          value={medCategory}
+                          onChange={(e) => setMedCategory(e.target.value)}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        >
+                          <option value="Tablet">Tablet</option>
+                          <option value="Capsule">Capsule</option>
+                          <option value="Syrup">Syrup</option>
+                          <option value="Injection">Injection</option>
+                          <option value="Ointment">Ointment</option>
+                          <option value="Drops">Drops</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={medDosage}
+                          onChange={(e) => setMedDosage(e.target.value)}
+                          placeholder="Default Dosage (e.g. 1-0-1)"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                        <input
+                          type="text"
+                          value={medDuration}
+                          onChange={(e) => setMedDuration(e.target.value)}
+                          placeholder="Default Duration (e.g. 5 days)"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={medInstructions}
+                        onChange={(e) => setMedInstructions(e.target.value)}
+                        placeholder="Default Instructions (e.g. After food)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={savingMed}
+                        className="btn-teal w-full py-2.5 rounded-full text-xs sm:text-sm font-bold disabled:opacity-50"
+                      >
+                        {savingMed ? 'Saving...' : 'Save Medicine to Catalog'}
+                      </button>
+                    </form>
+                  </Card>
+                )}
+
+                <div className="space-y-2.5 max-h-[62vh] overflow-y-auto pr-1">
+                  {medicines.length === 0 ? (
+                    <Card className="text-center py-10 text-sm text-[#6B8A8D]">
+                      No medicines added yet. Click &ldquo;Add Medicine&rdquo; to populate the doctor catalog.
+                    </Card>
+                  ) : (
+                    medicines.map((med) => (
+                      <Card key={med.id} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Pill className="w-4 h-4 text-[#007C88] shrink-0" />
+                            <h3 className="text-sm font-extrabold text-[#173C4B]">{med.name}</h3>
+                            <span className="text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-[#E6F5F6] text-[#007C88]">
+                              {med.category}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#6B8A8D] mt-0.5">
+                            {med.defaultDosage} · {med.defaultDuration} · {med.defaultInstructions}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMedicine(med.id)}
+                          className="p-2 rounded-lg text-red-500 hover:bg-red-50 shrink-0"
+                          title="Remove medicine"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </Card>
+                    ))
+                  )}
+                </div>
+              </div>
+            )
           ) : (
             /* Admin Only: Manage Doctors & User Access */
             isAdmin && (
@@ -988,6 +1194,20 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-5 text-sm">
+              {/* Patient Details Card */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#F4F9F9] border border-[#CBE7EA] text-xs text-[#173C4B]">
+                <div className="space-y-1">
+                  <p><strong>Patient:</strong> {consultBooking.patient_name}</p>
+                  <p><strong>Phone:</strong> {consultBooking.phone}</p>
+                  {consultBooking.email && <p><strong>Email:</strong> {consultBooking.email}</p>}
+                </div>
+                <div className="space-y-1">
+                  <p><strong>Department:</strong> {consultBooking.department || consultBooking.test_name}</p>
+                  <p><strong>Slot:</strong> {consultBooking.booking_date} · {consultBooking.time_slot}</p>
+                  <p><strong>Mode:</strong> {consultBooking.booking_mode === 'online' ? 'Online Video Consult' : 'Offline Hospital Visit'}</p>
+                </div>
+              </div>
+
               {/* Vitals */}
               <div>
                 <label className="block text-xs font-bold uppercase text-[#007C88] mb-2">
@@ -1062,27 +1282,86 @@ export default function AdminDashboardPage() {
 
               {/* Prescribed Medications */}
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <label className="text-xs font-bold uppercase text-[#680858]">
                     Medications (Rx)
                   </label>
-                  <button
-                    type="button"
-                    onClick={handleAddMedicineRow}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[#007C88] hover:underline"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Medicine</span>
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowTouchPad((prev) => !prev)}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#680858] bg-[#F5EEF4] px-3 py-1 rounded-full hover:bg-[#ecd9e9]"
+                    >
+                      <PenTool className="w-3.5 h-3.5" />
+                      <span>{showTouchPad ? 'Hide Touch Pad' : 'Open Touch Writing Pad'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleAddMedicineRow}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#007C88] hover:underline"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Medicine</span>
+                    </button>
+                  </div>
                 </div>
+
+                {/* Admin Medicine Catalog Quick-Pick Chips */}
+                {medicines.length > 0 && (
+                  <div className="mb-3 p-3 rounded-2xl bg-[#F9FBFC] border border-gray-100">
+                    <span className="block text-[0.65rem] font-bold uppercase tracking-wider text-[#6B8A8D] mb-1.5">
+                      Hospital Medicine Catalog (Tap to Add)
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {medicines.map((m) => (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => handleQuickPickMedicine(m)}
+                          className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-gray-200 text-[#173C4B] hover:border-[#007C88] hover:text-[#007C88] transition-colors"
+                        >
+                          + {m.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <datalist id="admin-medicines-list">
+                  {medicines.map((m) => (
+                    <option key={m.id} value={m.name} />
+                  ))}
+                </datalist>
 
                 <div className="space-y-2">
                   {medications.map((med, idx) => (
                     <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                       <input
                         type="text"
+                        list="admin-medicines-list"
                         value={med.name}
-                        onChange={(e) => handleMedicineChange(idx, 'name', e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          const matched = medicines.find(
+                            (m) => m.name.toLowerCase() === val.toLowerCase()
+                          )
+                          if (matched) {
+                            setMedications((prev) =>
+                              prev.map((row, i) =>
+                                i === idx
+                                  ? {
+                                      name: matched.name,
+                                      dosage: matched.defaultDosage || row.dosage,
+                                      duration: matched.defaultDuration || row.duration,
+                                      instructions: matched.defaultInstructions || row.instructions,
+                                    }
+                                  : row
+                              )
+                            )
+                          } else {
+                            handleMedicineChange(idx, 'name', val)
+                          }
+                        }}
                         placeholder="Medicine name"
                         className="sm:col-span-4 px-3 py-2 rounded-xl border border-gray-200 text-xs"
                       />
@@ -1119,6 +1398,11 @@ export default function AdminDashboardPage() {
                   ))}
                 </div>
               </div>
+
+              {/* Touch Writing Pad for Handwritten Medicines & Notes */}
+              {showTouchPad && (
+                <TouchRxPad value={handwrittenNote} onChange={setHandwrittenNote} />
+              )}
 
               {/* Lab Tests, Advice & Follow-up */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1180,9 +1464,18 @@ export default function AdminDashboardPage() {
                   type="button"
                   disabled={savingRx}
                   onClick={() => handleSaveConsultation('in_consultation')}
-                  className="px-5 py-3 rounded-full border border-[#007C88] text-[#007C88] text-xs sm:text-sm font-bold hover:bg-[#E6F5F6] disabled:opacity-50"
+                  className="px-4 py-3 rounded-full border border-[#007C88] text-[#007C88] text-xs sm:text-sm font-bold hover:bg-[#E6F5F6] disabled:opacity-50"
                 >
-                  Save Draft (In Consultation)
+                  Save Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={savingRx}
+                  onClick={() => handleSaveConsultation('completed', true)}
+                  className="px-5 py-3 rounded-full bg-[#680858] hover:bg-[#800060] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  <Printer className="w-4 h-4 text-white" />
+                  <span className="text-white">Save &amp; Print Rx</span>
                 </button>
                 <button
                   type="button"
@@ -1192,7 +1485,7 @@ export default function AdminDashboardPage() {
                 >
                   <CheckCircle2 className="w-4 h-4 text-white" />
                   <span className="text-white">
-                    {savingRx ? 'Saving...' : 'Save Rx & Complete Consultation'}
+                    {savingRx ? 'Saving...' : 'Save Rx & Complete'}
                   </span>
                 </button>
               </div>

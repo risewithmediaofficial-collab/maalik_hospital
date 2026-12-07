@@ -101,6 +101,7 @@ const bookingSchema = new mongoose.Schema(
       labTests: [{ type: String }],
       advice: { type: String, default: '' },
       followUpDate: { type: String, default: '' },
+      handwrittenNote: { type: String, default: '' },
       doctorName: { type: String, default: '' },
       updatedAt: { type: Date, default: null },
     },

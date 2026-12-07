@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import { User } from '../models/User.js'
 import { Booking } from '../models/Booking.js'
 import { BlockedSlot } from '../models/BlockedSlot.js'
+import { Medicine } from '../models/Medicine.js'
 import { normalizePhone, VALID_STATUSES } from '../bookingCore.js'
 
 const ASSIGNABLE_ROLES = ['patient', 'doctor', 'staff', 'admin']
@@ -166,6 +167,7 @@ export async function saveBookingConsultation(bookingIdOrRef, payload, doctorUse
     labTests: cleanLabs,
     advice: String(payload?.advice || '').trim(),
     followUpDate: String(payload?.followUpDate || '').trim(),
+    handwrittenNote: String(payload?.handwrittenNote || ''),
     doctorName: doctorUser?.name || booking.doctor_name || '',
     updatedAt: new Date(),
   }
@@ -215,6 +217,41 @@ export async function deleteBlockedSlot(id) {
   const deleted = await BlockedSlot.findByIdAndDelete(id)
   if (!deleted) {
     throw Object.assign(new Error('Blocked slot not found.'), { statusCode: 404 })
+  }
+  return { deletedId: id }
+}
+
+export async function listMedicines() {
+  const docs = await Medicine.find({}).sort({ name: 1 })
+  return docs.map((d) => d.toApiObject())
+}
+
+export async function createMedicine(payload) {
+  const name = String(payload?.name || '').trim()
+  if (name.length < 2) {
+    throw Object.assign(new Error('Medicine name is required.'), { statusCode: 400 })
+  }
+
+  const existing = await Medicine.findOne({ name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
+  if (existing) {
+    throw Object.assign(new Error('This medicine is already in the catalog.'), { statusCode: 409 })
+  }
+
+  const doc = await Medicine.create({
+    name,
+    defaultDosage: String(payload?.defaultDosage || '1-0-1').trim(),
+    defaultDuration: String(payload?.defaultDuration || '5 days').trim(),
+    defaultInstructions: String(payload?.defaultInstructions || 'After food').trim(),
+    category: String(payload?.category || 'Tablet').trim(),
+  })
+
+  return doc.toApiObject()
+}
+
+export async function deleteMedicine(id) {
+  const deleted = await Medicine.findByIdAndDelete(id)
+  if (!deleted) {
+    throw Object.assign(new Error('Medicine not found.'), { statusCode: 404 })
   }
   return { deletedId: id }
 }
