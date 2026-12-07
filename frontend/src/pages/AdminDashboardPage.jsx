@@ -90,8 +90,10 @@ export default function AdminDashboardPage() {
   const [blockDept, setBlockDept] = useState(user?.speciality || '')
   const [blockReason, setBlockReason] = useState('Doctor in OT / Unavailable')
   const [blockingSlot, setBlockingSlot] = useState(false)
+  const [showBlockForm, setShowBlockForm] = useState(false)
 
   // New Doctor / Admin form
+  const [showCreateForm, setShowCreateForm] = useState(false)
   const [newName, setNewName] = useState('')
   const [newPhone, setNewPhone] = useState('')
   const [newEmail, setNewEmail] = useState('')
@@ -619,32 +621,51 @@ export default function AdminDashboardPage() {
             </div>
           ) : activeTab === 'schedule' ? (
             /* Schedule & Leave (Slot Blocking) */
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div className="lg:col-span-5">
+            <div className="space-y-4">
+              <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
+                    Schedule &amp; Leave Management
+                  </h2>
+                  <p className="text-xs text-[#6B8A8D]">
+                    Block specific time slots or mark full-day doctor leave.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBlockForm((prev) => !prev)}
+                  className="btn-teal px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+                >
+                  {showBlockForm ? <X className="w-4 h-4 text-white" /> : <Plus className="w-4 h-4 text-white" />}
+                  <span className="text-white">{showBlockForm ? 'Close Form' : 'Block Slot / Mark Leave'}</span>
+                </button>
+              </Card>
+
+              {showBlockForm && (
                 <Card>
                   <div className="flex items-center gap-2 mb-4">
                     <Ban className="w-5 h-5 text-[#007C88]" />
-                    <h2 className="text-lg font-extrabold text-[#173C4B]">
+                    <h3 className="text-base font-extrabold text-[#173C4B]">
                       Block Slot / Mark Leave
-                    </h2>
+                    </h3>
                   </div>
 
                   <form onSubmit={handleBlockSlot} className="space-y-3.5">
-                    <div>
-                      <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
-                        Date *
-                      </label>
-                      <input
-                        type="date"
-                        min={todayStr}
-                        value={blockDate}
-                        onChange={(e) => setBlockDate(e.target.value)}
-                        required
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                      />
-                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                          Date *
+                        </label>
+                        <input
+                          type="date"
+                          min={todayStr}
+                          value={blockDate}
+                          onChange={(e) => setBlockDate(e.target.value)}
+                          required
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                      </div>
 
-                    <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
                           Time Slot
@@ -676,25 +697,25 @@ export default function AdminDashboardPage() {
                           <option value="offline">Offline Only</option>
                         </select>
                       </div>
-                    </div>
 
-                    <div>
-                      <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
-                        Department (Optional)
-                      </label>
-                      <select
-                        value={blockDept}
-                        onChange={(e) => setBlockDept(e.target.value)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
-                      >
-                        <option value="">All Departments</option>
-                        {DEPARTMENTS.map((d) => (
-                          <option key={d.name} value={d.name}>
-                            {d.name}
-                          </option>
-                        ))}
-                        <option value="VAARIS Fertility & IVF">VAARIS Fertility &amp; IVF</option>
-                      </select>
+                      <div>
+                        <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                          Department (Optional)
+                        </label>
+                        <select
+                          value={blockDept}
+                          onChange={(e) => setBlockDept(e.target.value)}
+                          className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        >
+                          <option value="">All Departments</option>
+                          {DEPARTMENTS.map((d) => (
+                            <option key={d.name} value={d.name}>
+                              {d.name}
+                            </option>
+                          ))}
+                          <option value="VAARIS Fertility & IVF">VAARIS Fertility &amp; IVF</option>
+                        </select>
+                      </div>
                     </div>
 
                     <div>
@@ -719,17 +740,17 @@ export default function AdminDashboardPage() {
                     </button>
                   </form>
                 </Card>
-              </div>
+              )}
 
-              <div className="lg:col-span-7 space-y-3 max-h-[65vh] overflow-y-auto pr-1">
+              <div className="space-y-3 max-h-[62vh] overflow-y-auto pr-1">
                 {blockedSlots.length === 0 ? (
                   <Card className="text-center py-10 text-sm text-[#6B8A8D]">
                     No blocked slots or leaves scheduled. All slots are currently open.
                   </Card>
                 ) : (
                   blockedSlots.map((blk) => (
-                    <Card key={blk.id} className="flex items-center justify-between gap-4">
-                      <div>
+                    <Card key={blk.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-extrabold text-[#173C4B] inline-flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-[#007C88]" />
@@ -748,7 +769,7 @@ export default function AdminDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleUnblockSlot(blk.id)}
-                        className="px-3.5 py-1.5 rounded-full border border-gray-200 text-xs font-bold text-[#173C4B] hover:border-emerald-400 hover:text-emerald-700 shrink-0"
+                        className="px-3.5 py-1.5 rounded-full border border-gray-200 text-xs font-bold text-[#173C4B] hover:border-emerald-400 hover:text-emerald-700 shrink-0 self-start sm:self-center"
                       >
                         Unblock
                       </button>
@@ -760,55 +781,76 @@ export default function AdminDashboardPage() {
           ) : (
             /* Admin Only: Manage Doctors & User Access */
             isAdmin && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-5">
+              <div className="space-y-4">
+                <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
+                      Doctors &amp; Access Control
+                    </h2>
+                    <p className="text-xs text-[#6B8A8D]">
+                      Create doctor/staff logins and manage user permissions.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowCreateForm((prev) => !prev)
+                      setCreateMsg('')
+                    }}
+                    className="btn-purple px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
+                  >
+                    {showCreateForm ? <X className="w-4 h-4 text-white" /> : <UserPlus className="w-4 h-4 text-white" />}
+                    <span className="text-white">{showCreateForm ? 'Close Form' : 'Create Doctor Login'}</span>
+                  </button>
+                </Card>
+
+                {showCreateForm && (
                   <Card>
                     <div className="flex items-center gap-2 mb-4">
                       <UserPlus className="w-5 h-5 text-[#680858]" />
-                      <h2 className="text-lg font-extrabold text-[#173C4B]">
+                      <h3 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
                         Add Doctor / Staff Login
-                      </h2>
+                      </h3>
                     </div>
 
                     <form onSubmit={handleCreateAccount} className="space-y-3.5">
-                      <input
-                        type="text"
-                        value={newName}
-                        onChange={(e) => setNewName(e.target.value)}
-                        required
-                        placeholder="Full Name (e.g. Dr. R. Natarajan) *"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                      />
-                      <input
-                        type="tel"
-                        value={newPhone}
-                        onChange={(e) => setNewPhone(e.target.value)}
-                        required
-                        placeholder="10-Digit Phone Number *"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                      />
-                      <input
-                        type="email"
-                        value={newEmail}
-                        onChange={(e) => setNewEmail(e.target.value)}
-                        placeholder="Email Address (optional)"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                      />
-                      <input
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        required
-                        minLength={6}
-                        placeholder="Initial Password (min 6 chars) *"
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                      />
-
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <input
+                          type="text"
+                          value={newName}
+                          onChange={(e) => setNewName(e.target.value)}
+                          required
+                          placeholder="Full Name (e.g. Dr. R. Natarajan) *"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                        <input
+                          type="tel"
+                          value={newPhone}
+                          onChange={(e) => setNewPhone(e.target.value)}
+                          required
+                          placeholder="10-Digit Phone Number *"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                        <input
+                          type="email"
+                          value={newEmail}
+                          onChange={(e) => setNewEmail(e.target.value)}
+                          placeholder="Email Address (optional)"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          required
+                          minLength={6}
+                          placeholder="Initial Password (min 6 chars) *"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                        />
                         <select
                           value={newRole}
                           onChange={(e) => setNewRole(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
                         >
                           <option value="doctor">Doctor</option>
                           <option value="staff">Staff</option>
@@ -818,7 +860,7 @@ export default function AdminDashboardPage() {
                         <select
                           value={newSpeciality}
                           onChange={(e) => setNewSpeciality(e.target.value)}
-                          className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
                         >
                           {DEPARTMENTS.map((d) => (
                             <option key={d.name} value={d.name}>
@@ -836,23 +878,32 @@ export default function AdminDashboardPage() {
                         </p>
                       )}
 
-                      <button
-                        type="submit"
-                        disabled={creating}
-                        className="btn-purple w-full py-3 rounded-full text-sm font-bold disabled:opacity-50"
-                      >
-                        {creating ? 'Creating...' : 'Create Login Account'}
-                      </button>
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setShowCreateForm(false)}
+                          className="px-5 py-2.5 rounded-full border border-gray-200 text-xs sm:text-sm font-bold text-[#4A6568] hover:bg-gray-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={creating}
+                          className="btn-purple flex-1 py-2.5 rounded-full text-xs sm:text-sm font-bold disabled:opacity-50"
+                        >
+                          {creating ? 'Creating...' : 'Create Login Account'}
+                        </button>
+                      </div>
                     </form>
                   </Card>
-                </div>
+                )}
 
-                <div className="lg:col-span-7 space-y-3 max-h-[70vh] overflow-y-auto pr-1">
+                <div className="space-y-3 max-h-[62vh] overflow-y-auto pr-1">
                   {users.map((u) => (
                     <Card key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-[#007C88]" />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Users className="w-4 h-4 text-[#007C88] shrink-0" />
                           <h3 className="text-sm font-extrabold text-[#173C4B]">{u.name}</h3>
                           <span
                             className={`text-[0.65rem] font-bold px-2 py-0.5 rounded-full uppercase ${
@@ -866,7 +917,7 @@ export default function AdminDashboardPage() {
                             {u.role}
                           </span>
                         </div>
-                        <p className="text-xs text-[#6B8A8D] mt-0.5">
+                        <p className="text-xs text-[#6B8A8D] mt-0.5 break-all">
                           {u.phone}
                           {u.email ? ` · ${u.email}` : ''}
                           {u.speciality ? ` · ${u.speciality}` : ''}
