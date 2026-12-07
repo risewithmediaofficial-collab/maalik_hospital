@@ -401,7 +401,7 @@ export default function AdminDashboardPage() {
         </Container>
       </header>
 
-      <section className="py-8 sm:py-10 flex-1">
+      <section className="py-8 sm:py-10 flex-1 print:hidden">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* LEFT COLUMN: Portal Header, Navigation Tabs & 2x2 Stats (Span 5) */}

@@ -238,7 +238,7 @@ export default function BookAppointmentPage() {
         </Container>
       </header>
 
-      <section className="py-8 sm:py-12 flex-1">
+      <section className="py-8 sm:py-12 flex-1 print:hidden">
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* LEFT COLUMN: Title, Mode Switcher, Step Tracker & Live Summary (Span 5) */}
