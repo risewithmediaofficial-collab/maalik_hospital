@@ -58,24 +58,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  deploy:
-    needs: build-and-push
-    if: ${{ secrets.SERVER_HOST != '' && secrets.SERVER_SSH_KEY != '' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Auto-Deploy & Rebuild on Hostinger VPS
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER || 'root' }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: ${{ secrets.SERVER_PORT || 22 }}
-          script: |
-            DEPLOY_DIR="${{ secrets.SERVER_DEPLOY_PATH }}"
-            if [ -z "$DEPLOY_DIR" ]; then
-              DEPLOY_DIR="/docker/maalik_hospital"
-            fi
-            cd "$DEPLOY_DIR"
-            git pull origin main || true
-            docker compose up -d --build --remove-orphans
