@@ -325,98 +325,111 @@ export default function AdminDashboardPage() {
         </Container>
       </header>
 
-      <section className="py-8 sm:py-12 flex-1">
+      <section className="py-8 sm:py-10 flex-1">
         <Container>
-          {/* Header */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-            <div>
-              <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
-                {isAdmin ? (
-                  <Shield className="w-3.5 h-3.5 text-[#680858]" />
-                ) : (
-                  <Stethoscope className="w-3.5 h-3.5 text-[#007C88]" />
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            {/* LEFT COLUMN: Portal Header, Navigation Tabs & 2x2 Stats (Span 5) */}
+            <div className="lg:col-span-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-5">
+              <div>
+                <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
+                  {isAdmin ? (
+                    <Shield className="w-3.5 h-3.5 text-[#680858]" />
+                  ) : (
+                    <Stethoscope className="w-3.5 h-3.5 text-[#007C88]" />
+                  )}
+                  <span>{isAdmin ? 'Admin Access Control Portal' : 'Doctor Clinical Portal'}</span>
+                </Badge>
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#173C4B]">
+                  Welcome, <span className="text-[#007C88]">{user?.name}</span>
+                </h1>
+                {user?.speciality && (
+                  <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5">
+                    Department: {user.speciality}
+                  </p>
                 )}
-                <span>{isAdmin ? 'Admin Access Control Portal' : 'Doctor Clinical Portal'}</span>
-              </Badge>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#173C4B]">
-                Welcome, <span className="text-[#007C88]">{user?.name}</span>
-              </h1>
-              {user?.speciality && (
-                <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5">
-                  Department: {user.speciality}
-                </p>
-              )}
-            </div>
+              </div>
 
-            <div className="inline-flex flex-wrap p-1 rounded-2xl sm:rounded-full bg-white border border-gray-200 shadow-2xs self-start gap-1">
-              <button
-                type="button"
-                onClick={() => setActiveTab('bookings')}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                  activeTab === 'bookings'
-                    ? 'bg-[#007C88] text-white'
-                    : 'text-[#4A6568] hover:text-[#173C4B]'
-                }`}
-              >
-                Consultation Queue ({bookings.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('schedule')}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                  activeTab === 'schedule'
-                    ? 'bg-[#173C4B] text-white'
-                    : 'text-[#4A6568] hover:text-[#173C4B]'
-                }`}
-              >
-                Schedule &amp; Leave ({blockedSlots.length})
-              </button>
-              {isAdmin && (
+              {/* Navigation Tabs */}
+              <Card className="p-2 flex flex-col gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('access')}
-                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                    activeTab === 'access'
-                      ? 'bg-[#680858] text-white'
-                      : 'text-[#4A6568] hover:text-[#173C4B]'
+                  onClick={() => setActiveTab('bookings')}
+                  className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                    activeTab === 'bookings'
+                      ? 'bg-[#007C88] text-white shadow-xs'
+                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
                   }`}
                 >
-                  Doctors &amp; Access ({users.length})
+                  <span>Consultation Queue</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'bookings' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                    {bookings.length}
+                  </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('schedule')}
+                  className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                    activeTab === 'schedule'
+                      ? 'bg-[#173C4B] text-white shadow-xs'
+                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                  }`}
+                >
+                  <span>Schedule &amp; Leave</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'schedule' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                    {blockedSlots.length}
+                  </span>
+                </button>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('access')}
+                    className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                      activeTab === 'access'
+                        ? 'bg-[#680858] text-white shadow-xs'
+                        : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                    }`}
+                  >
+                    <span>Doctors &amp; Access</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'access' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                      {users.length}
+                    </span>
+                  </button>
+                )}
+              </Card>
+
+              {/* Symmetrical 2x2 Stats Grid */}
+              <div className="grid grid-cols-2 gap-3.5">
+                <Card className="p-4">
+                  <span className="text-[0.7rem] font-bold uppercase text-[#6B8A8D]">Total Queue</span>
+                  <p className="text-2xl font-black text-[#173C4B] mt-1">{stats.totalBookings || 0}</p>
+                </Card>
+                <Card className="p-4">
+                  <span className="text-[0.7rem] font-bold uppercase text-[#680858]">Online Video</span>
+                  <p className="text-2xl font-black text-[#680858] mt-1">{stats.onlineBookings || 0}</p>
+                </Card>
+                <Card className="p-4">
+                  <span className="text-[0.7rem] font-bold uppercase text-[#007C88]">Offline OPD</span>
+                  <p className="text-2xl font-black text-[#007C88] mt-1">{stats.offlineBookings || 0}</p>
+                </Card>
+                <Card className="p-4">
+                  <span className="text-[0.7rem] font-bold uppercase text-[#4B9B75]">
+                    {isAdmin ? 'Doctor Accounts' : 'Completed'}
+                  </span>
+                  <p className="text-2xl font-black text-[#4B9B75] mt-1">
+                    {isAdmin ? stats.doctorCount || 0 : stats.completedCount || 0}
+                  </p>
+                </Card>
+              </div>
+            </div>
+
+            {/* RIGHT COLUMN: Active Queue / Schedule / Access Controls (Span 7) */}
+            <div className="lg:col-span-7 space-y-5">
+              {error && (
+                <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
               )}
-            </div>
-          </div>
-
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-            <Card className="p-4">
-              <span className="text-[0.7rem] font-bold uppercase text-[#6B8A8D]">Total Queue</span>
-              <p className="text-2xl font-black text-[#173C4B] mt-1">{stats.totalBookings || 0}</p>
-            </Card>
-            <Card className="p-4">
-              <span className="text-[0.7rem] font-bold uppercase text-[#680858]">Online Video</span>
-              <p className="text-2xl font-black text-[#680858] mt-1">{stats.onlineBookings || 0}</p>
-            </Card>
-            <Card className="p-4">
-              <span className="text-[0.7rem] font-bold uppercase text-[#007C88]">Offline OPD</span>
-              <p className="text-2xl font-black text-[#007C88] mt-1">{stats.offlineBookings || 0}</p>
-            </Card>
-            <Card className="p-4">
-              <span className="text-[0.7rem] font-bold uppercase text-[#4B9B75]">
-                {isAdmin ? 'Doctor Accounts' : 'Completed'}
-              </span>
-              <p className="text-2xl font-black text-[#4B9B75] mt-1">
-                {isAdmin ? stats.doctorCount || 0 : stats.completedCount || 0}
-              </p>
-            </Card>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
 
           {activeTab === 'bookings' ? (
             <div className="space-y-5">
@@ -890,6 +903,8 @@ export default function AdminDashboardPage() {
               </div>
             )
           )}
+            </div>
+          </div>
         </Container>
       </section>
 
