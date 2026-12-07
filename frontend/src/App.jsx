@@ -29,22 +29,6 @@ export default function App() {
         <Route path="doctors" element={<DoctorsPage />} />
         <Route path="facilities" element={<FacilitiesPage />} />
         <Route path="lab-diagnostics" element={<LabDiagnosticsPage />} />
-        <Route
-          path="book-appointment"
-          element={
-            <RequireAuth>
-              <BookAppointmentPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="admin"
-          element={
-            <RequireAuth allowedRoles={['admin', 'doctor']} redirectTo="/admin/login">
-              <AdminDashboardPage />
-            </RequireAuth>
-          }
-        />
         <Route path="testimonials" element={<TestimonialsPage />} />
         <Route path="testimonials/:videoSlug" element={<VideoStoryPage />} />
         <Route path="blog" element={<BlogPage />} />
@@ -53,6 +37,22 @@ export default function App() {
       </Route>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route
+        path="/book-appointment"
+        element={
+          <RequireAuth>
+            <BookAppointmentPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <RequireAuth allowedRoles={['admin', 'doctor']} redirectTo="/admin/login">
+            <AdminDashboardPage />
+          </RequireAuth>
+        }
+      />
     </Routes>
   )
 }

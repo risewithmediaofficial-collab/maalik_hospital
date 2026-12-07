@@ -1,7 +1,9 @@
 import bcrypt from 'bcryptjs'
+import mongoose from 'mongoose'
 import { User } from '../models/User.js'
 import { Booking } from '../models/Booking.js'
-import { normalizePhone } from '../bookingCore.js'
+import { BlockedSlot } from '../models/BlockedSlot.js'
+import { normalizePhone, VALID_STATUSES } from '../bookingCore.js'
 
 const ASSIGNABLE_ROLES = ['patient', 'doctor', 'staff', 'admin']
 
@@ -118,4 +120,101 @@ export async function deleteUserAccount(targetUserId, currentUserId) {
     throw Object.assign(new Error('User not found.'), { statusCode: 404 })
   }
   return { deletedId: targetUserId }
+}
+
+export async function saveBookingConsultation(bookingIdOrRef, payload, doctorUser) {
+  const query = mongoose.Types.ObjectId.isValid(bookingIdOrRef)
+    ? { _id: bookingIdOrRef }
+    : { reference: String(bookingIdOrRef || '').trim().toUpperCase() }
+
+  const booking = await Booking.findOne(query)
+  if (!booking) {
+    throw Object.assign(new Error('Booking not found.'), { statusCode: 404 })
+  }
+
+  const nextStatus =
+    payload?.status && VALID_STATUSES.includes(payload.status)
+      ? payload.status
+      : 'completed'
+
+  const cleanMeds = Array.isArray(payload?.medications)
+    ? payload.medications
+        .filter((m) => String(m?.name || '').trim())
+        .map((m) => ({
+          name: String(m.name || '').trim(),
+          dosage: String(m.dosage || '').trim(),
+          duration: String(m.duration || '').trim(),
+          instructions: String(m.instructions || '').trim(),
+        }))
+    : []
+
+  const cleanLabs = Array.isArray(payload?.labTests)
+    ? payload.labTests.map((t) => String(t || '').trim()).filter(Boolean)
+    : []
+
+  booking.consultation = {
+    vitals: {
+      bp: String(payload?.vitals?.bp || '').trim(),
+      pulse: String(payload?.vitals?.pulse || '').trim(),
+      temp: String(payload?.vitals?.temp || '').trim(),
+      spo2: String(payload?.vitals?.spo2 || '').trim(),
+      weight: String(payload?.vitals?.weight || '').trim(),
+    },
+    symptoms: String(payload?.symptoms || '').trim(),
+    diagnosis: String(payload?.diagnosis || '').trim(),
+    medications: cleanMeds,
+    labTests: cleanLabs,
+    advice: String(payload?.advice || '').trim(),
+    followUpDate: String(payload?.followUpDate || '').trim(),
+    doctorName: doctorUser?.name || booking.doctor_name || '',
+    updatedAt: new Date(),
+  }
+
+  if (payload?.video_link !== undefined) {
+    booking.video_link = String(payload.video_link || '').trim()
+  }
+  booking.status = nextStatus
+
+  await booking.save()
+  return booking.toApiObject()
+}
+
+export async function listBlockedSlots() {
+  const docs = await BlockedSlot.find({}).sort({ date: 1, time_slot: 1 }).limit(100)
+  return docs.map((d) => d.toApiObject())
+}
+
+export async function createBlockedSlot(payload, user) {
+  const date = String(payload?.date || '').trim()
+  const timeSlot = String(payload?.time_slot || '').trim()
+  const mode = ['all', 'online', 'offline'].includes(payload?.mode) ? payload.mode : 'all'
+  const department = String(payload?.department || '').trim()
+  const reason = String(payload?.reason || 'Doctor unavailable').trim()
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw Object.assign(new Error('Valid date (YYYY-MM-DD) is required.'), { statusCode: 400 })
+  }
+  if (!timeSlot) {
+    throw Object.assign(new Error('Time slot or "ALL" is required.'), { statusCode: 400 })
+  }
+
+  const doc = await BlockedSlot.create({
+    date,
+    time_slot: timeSlot,
+    mode,
+    department,
+    reason,
+    createdBy: user?.sub && mongoose.Types.ObjectId.isValid(user.sub) ? user.sub : null,
+    doctorName: user?.name || '',
+  })
+
+  return doc.toApiObject()
+}
+
+export async function deleteBlockedSlot(id) {
+  const deleted = await BlockedSlot.findByIdAndDelete(id)
+  if (!deleted) {
+    throw Object.assign(new Error('Blocked slot not found.'), { statusCode: 404 })
+  }
+  return { deletedId: id }
 }

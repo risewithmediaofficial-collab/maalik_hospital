@@ -71,9 +71,38 @@ const bookingSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['confirmed', 'completed', 'cancelled'],
+      enum: ['confirmed', 'in_consultation', 'completed', 'cancelled', 'no_show'],
       default: 'confirmed',
       index: true,
+    },
+    video_link: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    consultation: {
+      vitals: {
+        bp: { type: String, default: '' },
+        pulse: { type: String, default: '' },
+        temp: { type: String, default: '' },
+        spo2: { type: String, default: '' },
+        weight: { type: String, default: '' },
+      },
+      symptoms: { type: String, default: '' },
+      diagnosis: { type: String, default: '' },
+      medications: [
+        {
+          name: { type: String, default: '' },
+          dosage: { type: String, default: '' },
+          duration: { type: String, default: '' },
+          instructions: { type: String, default: '' },
+        },
+      ],
+      labTests: [{ type: String }],
+      advice: { type: String, default: '' },
+      followUpDate: { type: String, default: '' },
+      doctorName: { type: String, default: '' },
+      updatedAt: { type: Date, default: null },
     },
   },
   {
@@ -105,6 +134,8 @@ bookingSchema.methods.toApiObject = function toApiObject() {
     email: this.email,
     notes: this.notes,
     status: this.status,
+    video_link: this.video_link || '',
+    consultation: this.consultation || null,
     created_at: this.created_at,
   }
 }

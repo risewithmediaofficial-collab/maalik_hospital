@@ -17,7 +17,7 @@ export const LAB_SLOTS = [
 
 export const VALID_MODES = ['online', 'offline']
 export const VALID_TYPES = ['consultation', 'lab']
-export const VALID_STATUSES = ['confirmed', 'completed', 'cancelled']
+export const VALID_STATUSES = ['confirmed', 'in_consultation', 'completed', 'cancelled', 'no_show']
 
 export function getSlotsForType(bookingType) {
   return bookingType === 'lab' ? LAB_SLOTS : CONSULTATION_SLOTS

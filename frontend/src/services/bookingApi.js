@@ -118,3 +118,27 @@ export function deleteAdminUser(userId) {
     method: 'DELETE',
   })
 }
+
+export function saveConsultation(bookingIdOrRef, payload) {
+  return requestJson(`/api/admin/bookings/${encodeURIComponent(bookingIdOrRef)}/consultation`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchBlockedSlots() {
+  return requestJson('/api/admin/blocked-slots')
+}
+
+export function createBlockedSlot(payload) {
+  return requestJson('/api/admin/blocked-slots', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteBlockedSlot(id) {
+  return requestJson(`/api/admin/blocked-slots/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}

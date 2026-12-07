@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Shield,
   Users,
@@ -10,8 +11,17 @@ import {
   Search,
   Stethoscope,
   AlertCircle,
+  ArrowLeft,
+  LogOut,
+  Video,
+  FileText,
+  Plus,
+  X,
+  Ban,
 } from 'lucide-react'
 import { Container, Badge, Card } from '../components/ui/index'
+import { MalikLogo } from '../components/common/BrandLogo'
+import PrescriptionModal from '../components/common/PrescriptionModal'
 import { DEPARTMENTS } from '../data/constants'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -21,16 +31,38 @@ import {
   updateAdminUserAccess,
   deleteAdminUser,
   updateBookingStatus,
+  saveConsultation,
+  fetchBlockedSlots,
+  createBlockedSlot,
+  deleteBlockedSlot,
 } from '../services/bookingApi'
 
+const TIME_SLOTS = [
+  'ALL',
+  '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM',
+  '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM',
+  '02:00 PM', '02:30 PM', '03:00 PM', '03:30 PM',
+  '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM',
+  '06:00 PM', '06:30 PM', '07:00 PM',
+]
+
+function getTodayDate() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export default function AdminDashboardPage() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const isAdmin = user?.role === 'admin'
 
-  const [activeTab, setActiveTab] = useState('bookings') // 'bookings' | 'access'
+  const [activeTab, setActiveTab] = useState('bookings') // 'bookings' | 'schedule' | 'access'
   const [stats, setStats] = useState({})
   const [bookings, setBookings] = useState([])
   const [users, setUsers] = useState([])
+  const [blockedSlots, setBlockedSlots] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -38,6 +70,28 @@ export default function AdminDashboardPage() {
   const [search, setSearch] = useState('')
   const [modeFilter, setModeFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [onlyToday, setOnlyToday] = useState(false)
+
+  // Consultation / Rx Modal state
+  const [consultBooking, setConsultBooking] = useState(null)
+  const [rxBookingView, setRxBookingView] = useState(null)
+  const [vitals, setVitals] = useState({ bp: '', pulse: '', temp: '', spo2: '', weight: '' })
+  const [symptoms, setSymptoms] = useState('')
+  const [diagnosis, setDiagnosis] = useState('')
+  const [medications, setMedications] = useState([{ name: '', dosage: '', duration: '', instructions: '' }])
+  const [labTestsText, setLabTestsText] = useState('')
+  const [advice, setAdvice] = useState('')
+  const [followUpDate, setFollowUpDate] = useState('')
+  const [videoLink, setVideoLink] = useState('')
+  const [savingRx, setSavingRx] = useState(false)
+
+  // Slot Blocking / Leave state
+  const [blockDate, setBlockDate] = useState(getTodayDate)
+  const [blockTimeSlot, setBlockTimeSlot] = useState('ALL')
+  const [blockMode, setBlockMode] = useState('all')
+  const [blockDept, setBlockDept] = useState(user?.speciality || '')
+  const [blockReason, setBlockReason] = useState('Doctor in OT / Unavailable')
+  const [blockingSlot, setBlockingSlot] = useState(false)
 
   // New Doctor / Admin form
   const [newName, setNewName] = useState('')
@@ -53,9 +107,13 @@ export default function AdminDashboardPage() {
     setLoading(true)
     setError('')
     try {
-      const overview = await fetchAdminOverview()
+      const [overview, blockedRes] = await Promise.all([
+        fetchAdminOverview(),
+        fetchBlockedSlots(),
+      ])
       setStats(overview.stats || {})
       setBookings(overview.bookings || [])
+      setBlockedSlots(blockedRes.blockedSlots || [])
 
       if (isAdmin) {
         const userRes = await fetchAdminUsers()
@@ -72,12 +130,116 @@ export default function AdminDashboardPage() {
     loadData()
   }, [loadData])
 
+  const openConsultModal = (b) => {
+    const c = b.consultation || {}
+    setConsultBooking(b)
+    setVitals({
+      bp: c.vitals?.bp || '',
+      pulse: c.vitals?.pulse || '',
+      temp: c.vitals?.temp || '',
+      spo2: c.vitals?.spo2 || '',
+      weight: c.vitals?.weight || '',
+    })
+    setSymptoms(c.symptoms || b.notes || '')
+    setDiagnosis(c.diagnosis || '')
+    setMedications(
+      c.medications?.length
+        ? c.medications
+        : [{ name: '', dosage: '1-0-1', duration: '5 days', instructions: 'After food' }]
+    )
+    setLabTestsText((c.labTests || []).join(', '))
+    setAdvice(c.advice || '')
+    setFollowUpDate(c.followUpDate || '')
+    setVideoLink(
+      b.video_link ||
+        (b.booking_mode === 'online'
+          ? `https://meet.jit.si/MalikLifeCare-${b.reference}`
+          : '')
+    )
+  }
+
+  const handleSaveConsultation = async (nextStatus) => {
+    if (!consultBooking) return
+    setSavingRx(true)
+    setError('')
+    try {
+      const labTests = labTestsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+
+      await saveConsultation(consultBooking.id, {
+        vitals,
+        symptoms,
+        diagnosis,
+        medications,
+        labTests,
+        advice,
+        followUpDate,
+        video_link: videoLink,
+        status: nextStatus,
+      })
+      setConsultBooking(null)
+      loadData()
+    } catch (err) {
+      setError(err.message || 'Could not save consultation.')
+    } finally {
+      setSavingRx(false)
+    }
+  }
+
+  const handleAddMedicineRow = () => {
+    setMedications((prev) => [
+      ...prev,
+      { name: '', dosage: '1-0-1', duration: '5 days', instructions: 'After food' },
+    ])
+  }
+
+  const handleMedicineChange = (idx, field, val) => {
+    setMedications((prev) =>
+      prev.map((m, i) => (i === idx ? { ...m, [field]: val } : m))
+    )
+  }
+
+  const handleRemoveMedicineRow = (idx) => {
+    setMedications((prev) => prev.filter((_, i) => i !== idx))
+  }
+
   const handleBookingStatus = async (bookingId, status) => {
     try {
       await updateBookingStatus(bookingId, status)
       loadData()
     } catch (err) {
       setError(err.message || 'Could not update booking.')
+    }
+  }
+
+  const handleBlockSlot = async (e) => {
+    e.preventDefault()
+    setBlockingSlot(true)
+    setError('')
+    try {
+      await createBlockedSlot({
+        date: blockDate,
+        time_slot: blockTimeSlot,
+        mode: blockMode,
+        department: blockDept,
+        reason: blockReason,
+      })
+      loadData()
+    } catch (err) {
+      setError(err.message || 'Failed to block slot.')
+    } finally {
+      setBlockingSlot(false)
+    }
+  }
+
+  const handleUnblockSlot = async (id) => {
+    try {
+      await deleteBlockedSlot(id)
+      loadData()
+    } catch (err) {
+      setError(err.message || 'Failed to unblock slot.')
     }
   }
 
@@ -126,7 +288,9 @@ export default function AdminDashboardPage() {
     }
   }
 
+  const todayStr = getTodayDate()
   const filteredBookings = bookings.filter((b) => {
+    if (onlyToday && b.booking_date !== todayStr) return false
     if (modeFilter && b.booking_mode !== modeFilter) return false
     if (statusFilter && b.status !== statusFilter) return false
     if (search.trim()) {
@@ -138,338 +302,849 @@ export default function AdminDashboardPage() {
   })
 
   return (
-    <section className="py-10 sm:py-14 bg-[#F9FBFC] min-h-[80vh]">
-      <Container>
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div>
-            <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
-              {isAdmin ? (
-                <Shield className="w-3.5 h-3.5 text-[#680858]" />
-              ) : (
-                <Stethoscope className="w-3.5 h-3.5 text-[#007C88]" />
-              )}
-              <span>{isAdmin ? 'Admin Access Control Portal' : 'Doctor Consultation Portal'}</span>
-            </Badge>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#173C4B]">
-              Welcome, <span className="text-[#007C88]">{user?.name}</span>
-            </h1>
-            {user?.speciality && (
-              <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5">
-                Department: {user.speciality}
-              </p>
-            )}
-          </div>
-
-          <div className="inline-flex p-1 rounded-full bg-white border border-gray-200 shadow-2xs self-start">
-            <button
-              type="button"
-              onClick={() => setActiveTab('bookings')}
-              className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'bookings'
-                  ? 'bg-[#007C88] text-white'
-                  : 'text-[#4A6568] hover:text-[#173C4B]'
-              }`}
-            >
-              Slot Bookings ({bookings.length})
-            </button>
-            {isAdmin && (
+    <div className="min-h-screen bg-[#F9FBFC] flex flex-col">
+      {/* Standalone Admin / Doctor Portal Top Bar */}
+      <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
+        <Container>
+          <div className="py-3 flex items-center justify-between gap-3">
+            <Link to="/" className="shrink-0">
+              <MalikLogo />
+            </Link>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A6568] hover:text-[#007C88] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Hospital Website</span>
+              </Link>
               <button
                 type="button"
-                onClick={() => setActiveTab('access')}
+                onClick={logout}
+                className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-red-300 hover:text-red-600 transition-colors"
+              >
+                <span className="max-w-[110px] truncate">{user?.name}</span>
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
+              </button>
+            </div>
+          </div>
+        </Container>
+      </header>
+
+      <section className="py-8 sm:py-12 flex-1">
+        <Container>
+          {/* Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <div>
+              <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
+                {isAdmin ? (
+                  <Shield className="w-3.5 h-3.5 text-[#680858]" />
+                ) : (
+                  <Stethoscope className="w-3.5 h-3.5 text-[#007C88]" />
+                )}
+                <span>{isAdmin ? 'Admin Access Control Portal' : 'Doctor Clinical Portal'}</span>
+              </Badge>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#173C4B]">
+                Welcome, <span className="text-[#007C88]">{user?.name}</span>
+              </h1>
+              {user?.speciality && (
+                <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5">
+                  Department: {user.speciality}
+                </p>
+              )}
+            </div>
+
+            <div className="inline-flex flex-wrap p-1 rounded-2xl sm:rounded-full bg-white border border-gray-200 shadow-2xs self-start gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab('bookings')}
                 className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
-                  activeTab === 'access'
-                    ? 'bg-[#680858] text-white'
+                  activeTab === 'bookings'
+                    ? 'bg-[#007C88] text-white'
                     : 'text-[#4A6568] hover:text-[#173C4B]'
                 }`}
               >
-                Doctors &amp; Access ({users.length})
+                Consultation Queue ({bookings.length})
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Stats Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-          <Card className="p-4">
-            <span className="text-[0.7rem] font-bold uppercase text-[#6B8A8D]">Total Slots</span>
-            <p className="text-2xl font-black text-[#173C4B] mt-1">{stats.totalBookings || 0}</p>
-          </Card>
-          <Card className="p-4">
-            <span className="text-[0.7rem] font-bold uppercase text-[#680858]">Online Slots</span>
-            <p className="text-2xl font-black text-[#680858] mt-1">{stats.onlineBookings || 0}</p>
-          </Card>
-          <Card className="p-4">
-            <span className="text-[0.7rem] font-bold uppercase text-[#007C88]">Offline Slots</span>
-            <p className="text-2xl font-black text-[#007C88] mt-1">{stats.offlineBookings || 0}</p>
-          </Card>
-          <Card className="p-4">
-            <span className="text-[0.7rem] font-bold uppercase text-[#4B9B75]">
-              {isAdmin ? 'Doctor Accounts' : 'Confirmed'}
-            </span>
-            <p className="text-2xl font-black text-[#4B9B75] mt-1">
-              {isAdmin ? stats.doctorCount || 0 : stats.confirmedCount || 0}
-            </p>
-          </Card>
-        </div>
-
-        {error && (
-          <div className="mb-6 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-
-        {activeTab === 'bookings' ? (
-          <div className="space-y-5">
-            {/* Filters */}
-            <Card>
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <div className="relative sm:col-span-2">
-                  <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search patient, reference, department..."
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] focus:outline-none focus:border-[#007C88]"
-                  />
-                </div>
-                <select
-                  value={modeFilter}
-                  onChange={(e) => setModeFilter(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+              <button
+                type="button"
+                onClick={() => setActiveTab('schedule')}
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  activeTab === 'schedule'
+                    ? 'bg-[#173C4B] text-white'
+                    : 'text-[#4A6568] hover:text-[#173C4B]'
+                }`}
+              >
+                Schedule &amp; Leave ({blockedSlots.length})
+              </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('access')}
+                  className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                    activeTab === 'access'
+                      ? 'bg-[#680858] text-white'
+                      : 'text-[#4A6568] hover:text-[#173C4B]'
+                  }`}
                 >
-                  <option value="">All Modes</option>
-                  <option value="online">Online Only</option>
-                  <option value="offline">Offline Only</option>
-                </select>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
-                >
-                  <option value="">All Statuses</option>
-                  <option value="confirmed">Confirmed</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
+                  Doctors &amp; Access ({users.length})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Stats Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+            <Card className="p-4">
+              <span className="text-[0.7rem] font-bold uppercase text-[#6B8A8D]">Total Queue</span>
+              <p className="text-2xl font-black text-[#173C4B] mt-1">{stats.totalBookings || 0}</p>
             </Card>
-
-            {/* Bookings List */}
-            {loading ? (
-              <Card className="text-center py-10 text-sm text-[#4A6568]">Loading bookings...</Card>
-            ) : filteredBookings.length === 0 ? (
-              <Card className="text-center py-10 text-sm text-[#6B8A8D]">No matching bookings found.</Card>
-            ) : (
-              <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
-                {filteredBookings.map((b) => (
-                  <Card key={b.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-black text-[#007C88]">{b.reference}</span>
-                        <span
-                          className={`text-[0.65rem] font-bold px-2.5 py-0.5 rounded-full uppercase ${
-                            b.booking_mode === 'online'
-                              ? 'bg-[#F5EEF4] text-[#680858]'
-                              : 'bg-[#E6F5F6] text-[#007C88]'
-                          }`}
-                        >
-                          {b.booking_mode}
-                        </span>
-                        <span className="text-[0.65rem] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-[#173C4B] uppercase">
-                          {b.status}
-                        </span>
-                      </div>
-                      <h3 className="text-sm sm:text-base font-extrabold text-[#173C4B]">
-                        {b.patient_name} · <span className="font-semibold text-[#4A6568]">{b.phone}</span>
-                      </h3>
-                      <p className="text-xs text-[#6B8A8D]">
-                        {b.booking_type === 'lab' ? b.test_name : b.department}
-                        {b.doctor_name ? ` (${b.doctor_name})` : ''} ·{' '}
-                        <strong className="text-[#173C4B]">
-                          {b.booking_date} at {b.time_slot}
-                        </strong>
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      {b.status !== 'completed' && (
-                        <button
-                          type="button"
-                          onClick={() => handleBookingStatus(b.id, 'completed')}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#EDF8F2] text-[#4B9B75] text-xs font-bold hover:bg-emerald-100"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Complete</span>
-                        </button>
-                      )}
-                      {b.status !== 'cancelled' && (
-                        <button
-                          type="button"
-                          onClick={() => handleBookingStatus(b.id, 'cancelled')}
-                          className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100"
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Cancel</span>
-                        </button>
-                      )}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            )}
+            <Card className="p-4">
+              <span className="text-[0.7rem] font-bold uppercase text-[#680858]">Online Video</span>
+              <p className="text-2xl font-black text-[#680858] mt-1">{stats.onlineBookings || 0}</p>
+            </Card>
+            <Card className="p-4">
+              <span className="text-[0.7rem] font-bold uppercase text-[#007C88]">Offline OPD</span>
+              <p className="text-2xl font-black text-[#007C88] mt-1">{stats.offlineBookings || 0}</p>
+            </Card>
+            <Card className="p-4">
+              <span className="text-[0.7rem] font-bold uppercase text-[#4B9B75]">
+                {isAdmin ? 'Doctor Accounts' : 'Completed'}
+              </span>
+              <p className="text-2xl font-black text-[#4B9B75] mt-1">
+                {isAdmin ? stats.doctorCount || 0 : stats.completedCount || 0}
+              </p>
+            </Card>
           </div>
-        ) : (
-          /* Admin Only: Manage Doctors & User Access */
-          isAdmin && (
+
+          {error && (
+            <div className="mb-6 p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {activeTab === 'bookings' ? (
+            <div className="space-y-5">
+              {/* Quick Filters */}
+              <Card className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOnlyToday((prev) => !prev)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      onlyToday
+                        ? 'bg-[#007C88] text-white border-[#007C88]'
+                        : 'bg-white text-[#4A6568] border-gray-200'
+                    }`}
+                  >
+                    Today Only ({todayStr})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModeFilter(modeFilter === 'online' ? '' : 'online')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      modeFilter === 'online'
+                        ? 'bg-[#680858] text-white border-[#680858]'
+                        : 'bg-white text-[#4A6568] border-gray-200'
+                    }`}
+                  >
+                    Online Video Consults
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setModeFilter(modeFilter === 'offline' ? '' : 'offline')}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      modeFilter === 'offline'
+                        ? 'bg-[#007C88] text-white border-[#007C88]'
+                        : 'bg-white text-[#4A6568] border-gray-200'
+                    }`}
+                  >
+                    Offline OPD Visits
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div className="relative sm:col-span-2">
+                    <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search patient, reference, department..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] focus:outline-none focus:border-[#007C88]"
+                    />
+                  </div>
+                  <select
+                    value={modeFilter}
+                    onChange={(e) => setModeFilter(e.target.value)}
+                    className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                  >
+                    <option value="">All Modes</option>
+                    <option value="online">Online Only</option>
+                    <option value="offline">Offline Only</option>
+                  </select>
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                  >
+                    <option value="">All Statuses</option>
+                    <option value="confirmed">Confirmed (Waiting)</option>
+                    <option value="in_consultation">In Consultation</option>
+                    <option value="completed">Completed</option>
+                    <option value="no_show">No Show</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+              </Card>
+
+              {/* Bookings Queue List */}
+              {loading ? (
+                <Card className="text-center py-10 text-sm text-[#4A6568]">Loading appointments...</Card>
+              ) : filteredBookings.length === 0 ? (
+                <Card className="text-center py-10 text-sm text-[#6B8A8D]">No matching appointments found.</Card>
+              ) : (
+                <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
+                  {filteredBookings.map((b) => {
+                    const hasRx = Boolean(
+                      b.consultation?.diagnosis || b.consultation?.medications?.length
+                    )
+                    return (
+                      <Card
+                        key={b.id}
+                        className="flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-black text-[#007C88]">{b.reference}</span>
+                            <span
+                              className={`text-[0.65rem] font-bold px-2.5 py-0.5 rounded-full uppercase ${
+                                b.booking_mode === 'online'
+                                  ? 'bg-[#F5EEF4] text-[#680858]'
+                                  : 'bg-[#E6F5F6] text-[#007C88]'
+                              }`}
+                            >
+                              {b.booking_mode}
+                            </span>
+                            <span className="text-[0.65rem] font-bold px-2.5 py-0.5 rounded-full bg-gray-100 text-[#173C4B] uppercase">
+                              {b.status.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <h3 className="text-sm sm:text-base font-extrabold text-[#173C4B]">
+                            {b.patient_name} · <span className="font-semibold text-[#4A6568]">{b.phone}</span>
+                          </h3>
+                          <p className="text-xs text-[#6B8A8D]">
+                            {b.booking_type === 'lab' ? b.test_name : b.department}
+                            {b.doctor_name ? ` (${b.doctor_name})` : ''} ·{' '}
+                            <strong className="text-[#173C4B]">
+                              {b.booking_date} at {b.time_slot}
+                            </strong>
+                          </p>
+                          {b.notes && (
+                            <p className="text-xs text-[#4A6568] italic">
+                              Patient Note: &ldquo;{b.notes}&rdquo;
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {b.booking_mode === 'online' && b.video_link && b.status !== 'cancelled' && (
+                            <a
+                              href={b.video_link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#680858] text-white text-xs font-bold hover:bg-[#800060]"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              <span>Join Video</span>
+                            </a>
+                          )}
+
+                          {b.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              onClick={() => openConsultModal(b)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#007C88] text-white text-xs font-bold hover:bg-[#07545B]"
+                            >
+                              <Stethoscope className="w-3.5 h-3.5" />
+                              <span>{hasRx ? 'Edit Rx / Notes' : 'Consult & Write Rx'}</span>
+                            </button>
+                          )}
+
+                          {hasRx && (
+                            <button
+                              type="button"
+                              onClick={() => setRxBookingView(b)}
+                              className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#E6F5F6] text-[#007C88] text-xs font-bold hover:bg-teal-100"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>View Rx</span>
+                            </button>
+                          )}
+
+                          {b.status === 'confirmed' && (
+                            <button
+                              type="button"
+                              onClick={() => handleBookingStatus(b.id, 'no_show')}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold hover:bg-amber-100"
+                            >
+                              <span>No Show</span>
+                            </button>
+                          )}
+
+                          {b.status !== 'cancelled' && b.status !== 'completed' && (
+                            <button
+                              type="button"
+                              onClick={() => handleBookingStatus(b.id, 'cancelled')}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Cancel</span>
+                            </button>
+                          )}
+                        </div>
+                      </Card>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          ) : activeTab === 'schedule' ? (
+            /* Schedule & Leave (Slot Blocking) */
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              {/* Left: Create Doctor / Admin Login */}
               <div className="lg:col-span-5">
                 <Card>
                   <div className="flex items-center gap-2 mb-4">
-                    <UserPlus className="w-5 h-5 text-[#680858]" />
+                    <Ban className="w-5 h-5 text-[#007C88]" />
                     <h2 className="text-lg font-extrabold text-[#173C4B]">
-                      Add Doctor / Staff Login
+                      Block Slot / Mark Leave
                     </h2>
                   </div>
 
-                  <form onSubmit={handleCreateAccount} className="space-y-3.5">
-                    <input
-                      type="text"
-                      value={newName}
-                      onChange={(e) => setNewName(e.target.value)}
-                      required
-                      placeholder="Full Name (e.g. Dr. R. Natarajan) *"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                    />
-                    <input
-                      type="tel"
-                      value={newPhone}
-                      onChange={(e) => setNewPhone(e.target.value)}
-                      required
-                      placeholder="10-Digit Phone Number *"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                    />
-                    <input
-                      type="email"
-                      value={newEmail}
-                      onChange={(e) => setNewEmail(e.target.value)}
-                      placeholder="Email Address (optional)"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                    />
-                    <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      required
-                      minLength={6}
-                      placeholder="Initial Password (min 6 chars) *"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
-                    />
+                  <form onSubmit={handleBlockSlot} className="space-y-3.5">
+                    <div>
+                      <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                        Date *
+                      </label>
+                      <input
+                        type="date"
+                        min={todayStr}
+                        value={blockDate}
+                        onChange={(e) => setBlockDate(e.target.value)}
+                        required
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+                    </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                      <select
-                        value={newRole}
-                        onChange={(e) => setNewRole(e.target.value)}
-                        className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
-                      >
-                        <option value="doctor">Doctor</option>
-                        <option value="staff">Staff</option>
-                        <option value="admin">Admin</option>
-                      </select>
+                      <div>
+                        <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                          Time Slot
+                        </label>
+                        <select
+                          value={blockTimeSlot}
+                          onChange={(e) => setBlockTimeSlot(e.target.value)}
+                          className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        >
+                          {TIME_SLOTS.map((t) => (
+                            <option key={t} value={t}>
+                              {t === 'ALL' ? 'Full Day (All Slots)' : t}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
 
+                      <div>
+                        <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                          Mode
+                        </label>
+                        <select
+                          value={blockMode}
+                          onChange={(e) => setBlockMode(e.target.value)}
+                          className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        >
+                          <option value="all">Both (Online &amp; Offline)</option>
+                          <option value="online">Online Only</option>
+                          <option value="offline">Offline Only</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                        Department (Optional)
+                      </label>
                       <select
-                        value={newSpeciality}
-                        onChange={(e) => setNewSpeciality(e.target.value)}
-                        className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        value={blockDept}
+                        onChange={(e) => setBlockDept(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
                       >
+                        <option value="">All Departments</option>
                         {DEPARTMENTS.map((d) => (
                           <option key={d.name} value={d.name}>
                             {d.name}
                           </option>
                         ))}
                         <option value="VAARIS Fertility & IVF">VAARIS Fertility &amp; IVF</option>
-                        <option value="Administration">Administration</option>
                       </select>
                     </div>
 
-                    {createMsg && (
-                      <p className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-xl">
-                        {createMsg}
-                      </p>
-                    )}
+                    <div>
+                      <label className="block text-[0.7rem] font-bold uppercase text-[#173C4B] mb-1">
+                        Reason
+                      </label>
+                      <input
+                        type="text"
+                        value={blockReason}
+                        onChange={(e) => setBlockReason(e.target.value)}
+                        placeholder="e.g. Surgery / OT / Leave"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+                    </div>
 
                     <button
                       type="submit"
-                      disabled={creating}
-                      className="btn-purple w-full py-3 rounded-full text-sm font-bold disabled:opacity-50"
+                      disabled={blockingSlot}
+                      className="btn-teal w-full py-3 rounded-full text-sm font-bold disabled:opacity-50"
                     >
-                      {creating ? 'Creating...' : 'Create Login Account'}
+                      {blockingSlot ? 'Blocking...' : 'Block Slot / Save Leave'}
                     </button>
                   </form>
                 </Card>
               </div>
 
-              {/* Right: All Users & Role Access Table */}
-              <div className="lg:col-span-7 space-y-3 max-h-[70vh] overflow-y-auto pr-1">
-                {users.map((u) => (
-                  <Card key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <Users className="w-4 h-4 text-[#007C88]" />
-                        <h3 className="text-sm font-extrabold text-[#173C4B]">{u.name}</h3>
-                        <span
-                          className={`text-[0.65rem] font-bold px-2 py-0.5 rounded-full uppercase ${
-                            u.role === 'admin'
-                              ? 'bg-[#F5EEF4] text-[#680858]'
-                              : u.role === 'doctor'
-                              ? 'bg-[#E6F5F6] text-[#007C88]'
-                              : 'bg-gray-100 text-[#4A6568]'
-                          }`}
-                        >
-                          {u.role}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#6B8A8D] mt-0.5">
-                        {u.phone}
-                        {u.email ? ` · ${u.email}` : ''}
-                        {u.speciality ? ` · ${u.speciality}` : ''}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <select
-                        value={u.role}
-                        onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                        disabled={u.id === user?.id}
-                        className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold text-[#173C4B] bg-white disabled:opacity-50"
-                      >
-                        <option value="patient">Patient</option>
-                        <option value="doctor">Doctor</option>
-                        <option value="staff">Staff</option>
-                        <option value="admin">Admin</option>
-                      </select>
-
-                      {u.id !== user?.id && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteUser(u.id)}
-                          className="p-2 rounded-lg text-red-500 hover:bg-red-50"
-                          title="Delete account"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
+              <div className="lg:col-span-7 space-y-3 max-h-[65vh] overflow-y-auto pr-1">
+                {blockedSlots.length === 0 ? (
+                  <Card className="text-center py-10 text-sm text-[#6B8A8D]">
+                    No blocked slots or leaves scheduled. All slots are currently open.
                   </Card>
-                ))}
+                ) : (
+                  blockedSlots.map((blk) => (
+                    <Card key={blk.id} className="flex items-center justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-extrabold text-[#173C4B] inline-flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 text-[#007C88]" />
+                            {blk.date} · {blk.time_slot === 'ALL' ? 'Full Day' : blk.time_slot}
+                          </span>
+                          <span className="text-[0.65rem] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 uppercase">
+                            {blk.mode}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#6B8A8D] mt-1">
+                          {blk.department || 'All Departments'} — {blk.reason}
+                          {blk.doctorName ? ` (by ${blk.doctorName})` : ''}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleUnblockSlot(blk.id)}
+                        className="px-3.5 py-1.5 rounded-full border border-gray-200 text-xs font-bold text-[#173C4B] hover:border-emerald-400 hover:text-emerald-700 shrink-0"
+                      >
+                        Unblock
+                      </button>
+                    </Card>
+                  ))
+                )}
               </div>
             </div>
-          )
-        )}
-      </Container>
-    </section>
+          ) : (
+            /* Admin Only: Manage Doctors & User Access */
+            isAdmin && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div className="lg:col-span-5">
+                  <Card>
+                    <div className="flex items-center gap-2 mb-4">
+                      <UserPlus className="w-5 h-5 text-[#680858]" />
+                      <h2 className="text-lg font-extrabold text-[#173C4B]">
+                        Add Doctor / Staff Login
+                      </h2>
+                    </div>
+
+                    <form onSubmit={handleCreateAccount} className="space-y-3.5">
+                      <input
+                        type="text"
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                        required
+                        placeholder="Full Name (e.g. Dr. R. Natarajan) *"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+                      <input
+                        type="tel"
+                        value={newPhone}
+                        onChange={(e) => setNewPhone(e.target.value)}
+                        required
+                        placeholder="10-Digit Phone Number *"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+                      <input
+                        type="email"
+                        value={newEmail}
+                        onChange={(e) => setNewEmail(e.target.value)}
+                        placeholder="Email Address (optional)"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+                      <input
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                        minLength={6}
+                        placeholder="Initial Password (min 6 chars) *"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B]"
+                      />
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <select
+                          value={newRole}
+                          onChange={(e) => setNewRole(e.target.value)}
+                          className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        >
+                          <option value="doctor">Doctor</option>
+                          <option value="staff">Staff</option>
+                          <option value="admin">Admin</option>
+                        </select>
+
+                        <select
+                          value={newSpeciality}
+                          onChange={(e) => setNewSpeciality(e.target.value)}
+                          className="px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                        >
+                          {DEPARTMENTS.map((d) => (
+                            <option key={d.name} value={d.name}>
+                              {d.name}
+                            </option>
+                          ))}
+                          <option value="VAARIS Fertility & IVF">VAARIS Fertility &amp; IVF</option>
+                          <option value="Administration">Administration</option>
+                        </select>
+                      </div>
+
+                      {createMsg && (
+                        <p className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-xl">
+                          {createMsg}
+                        </p>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={creating}
+                        className="btn-purple w-full py-3 rounded-full text-sm font-bold disabled:opacity-50"
+                      >
+                        {creating ? 'Creating...' : 'Create Login Account'}
+                      </button>
+                    </form>
+                  </Card>
+                </div>
+
+                <div className="lg:col-span-7 space-y-3 max-h-[70vh] overflow-y-auto pr-1">
+                  {users.map((u) => (
+                    <Card key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4 text-[#007C88]" />
+                          <h3 className="text-sm font-extrabold text-[#173C4B]">{u.name}</h3>
+                          <span
+                            className={`text-[0.65rem] font-bold px-2 py-0.5 rounded-full uppercase ${
+                              u.role === 'admin'
+                                ? 'bg-[#F5EEF4] text-[#680858]'
+                                : u.role === 'doctor'
+                                ? 'bg-[#E6F5F6] text-[#007C88]'
+                                : 'bg-gray-100 text-[#4A6568]'
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#6B8A8D] mt-0.5">
+                          {u.phone}
+                          {u.email ? ` · ${u.email}` : ''}
+                          {u.speciality ? ` · ${u.speciality}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          value={u.role}
+                          onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                          disabled={u.id === user?.id}
+                          className="px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-bold text-[#173C4B] bg-white disabled:opacity-50"
+                        >
+                          <option value="patient">Patient</option>
+                          <option value="doctor">Doctor</option>
+                          <option value="staff">Staff</option>
+                          <option value="admin">Admin</option>
+                        </select>
+
+                        {u.id !== user?.id && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUser(u.id)}
+                            className="p-2 rounded-lg text-red-500 hover:bg-red-50"
+                            title="Delete account"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )
+          )}
+        </Container>
+      </section>
+
+      {/* Clinical Consultation & Digital Prescription (Rx) Modal */}
+      {consultBooking && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          onClick={() => setConsultBooking(null)}
+        >
+          <div
+            className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-gradient-to-r from-[#007C88] to-[#173C4B] text-white flex items-center justify-between">
+              <div>
+                <h2 className="text-base sm:text-lg font-extrabold text-white">
+                  Clinical Consultation &amp; Digital Rx
+                </h2>
+                <p className="text-xs text-teal-100">
+                  {consultBooking.patient_name} ({consultBooking.phone}) · {consultBooking.reference}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConsultBooking(null)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto space-y-5 text-sm">
+              {/* Vitals */}
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#007C88] mb-2">
+                  Patient Vitals
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  <input
+                    type="text"
+                    value={vitals.bp}
+                    onChange={(e) => setVitals({ ...vitals, bp: e.target.value })}
+                    placeholder="BP (120/80)"
+                    className="px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={vitals.pulse}
+                    onChange={(e) => setVitals({ ...vitals, pulse: e.target.value })}
+                    placeholder="Pulse (72 bpm)"
+                    className="px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={vitals.temp}
+                    onChange={(e) => setVitals({ ...vitals, temp: e.target.value })}
+                    placeholder="Temp (98.6 F)"
+                    className="px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={vitals.spo2}
+                    onChange={(e) => setVitals({ ...vitals, spo2: e.target.value })}
+                    placeholder="SpO2 (99%)"
+                    className="px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={vitals.weight}
+                    onChange={(e) => setVitals({ ...vitals, weight: e.target.value })}
+                    placeholder="Weight (kg)"
+                    className="px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                  />
+                </div>
+              </div>
+
+              {/* Symptoms & Diagnosis */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#173C4B] mb-1">
+                    Chief Complaints / Symptoms
+                  </label>
+                  <textarea
+                    rows="2"
+                    value={symptoms}
+                    onChange={(e) => setSymptoms(e.target.value)}
+                    placeholder="Patient symptoms..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm resize-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#173C4B] mb-1">
+                    Diagnosis
+                  </label>
+                  <textarea
+                    rows="2"
+                    value={diagnosis}
+                    onChange={(e) => setDiagnosis(e.target.value)}
+                    placeholder="Clinical diagnosis..."
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm resize-none"
+                  />
+                </div>
+              </div>
+
+              {/* Prescribed Medications */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-bold uppercase text-[#680858]">
+                    Medications (Rx)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAddMedicineRow}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#007C88] hover:underline"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Medicine</span>
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {medications.map((med, idx) => (
+                    <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        value={med.name}
+                        onChange={(e) => handleMedicineChange(idx, 'name', e.target.value)}
+                        placeholder="Medicine name"
+                        className="sm:col-span-4 px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={med.dosage}
+                        onChange={(e) => handleMedicineChange(idx, 'dosage', e.target.value)}
+                        placeholder="Dosage (1-0-1)"
+                        className="sm:col-span-2 px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={med.duration}
+                        onChange={(e) => handleMedicineChange(idx, 'duration', e.target.value)}
+                        placeholder="Duration"
+                        className="sm:col-span-2 px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={med.instructions}
+                        onChange={(e) => handleMedicineChange(idx, 'instructions', e.target.value)}
+                        placeholder="Instructions"
+                        className="sm:col-span-3 px-3 py-2 rounded-xl border border-gray-200 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveMedicineRow(idx)}
+                        className="sm:col-span-1 text-red-500 hover:text-red-700 p-1.5 flex justify-center"
+                        title="Remove"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Lab Tests, Advice & Follow-up */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#173C4B] mb-1">
+                    Lab Tests Advised (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={labTestsText}
+                    onChange={(e) => setLabTestsText(e.target.value)}
+                    placeholder="e.g. CBC, Blood Sugar, Thyroid Profile"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#173C4B] mb-1">
+                    Follow-Up Date (Optional)
+                  </label>
+                  <input
+                    type="date"
+                    min={todayStr}
+                    value={followUpDate}
+                    onChange={(e) => setFollowUpDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#173C4B] mb-1">
+                  Clinical Advice &amp; Diet / Care Instructions
+                </label>
+                <textarea
+                  rows="2"
+                  value={advice}
+                  onChange={(e) => setAdvice(e.target.value)}
+                  placeholder="Rest, hydration, physiotherapy instructions..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm resize-none"
+                />
+              </div>
+
+              {consultBooking.booking_mode === 'online' && (
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#680858] mb-1">
+                    Video Consultation Room Link
+                  </label>
+                  <input
+                    type="url"
+                    value={videoLink}
+                    onChange={(e) => setVideoLink(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-gray-100">
+                <button
+                  type="button"
+                  disabled={savingRx}
+                  onClick={() => handleSaveConsultation('in_consultation')}
+                  className="px-5 py-3 rounded-full border border-[#007C88] text-[#007C88] text-xs sm:text-sm font-bold hover:bg-[#E6F5F6] disabled:opacity-50"
+                >
+                  Save Draft (In Consultation)
+                </button>
+                <button
+                  type="button"
+                  disabled={savingRx}
+                  onClick={() => handleSaveConsultation('completed')}
+                  className="btn-teal flex-1 py-3 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-white" />
+                  <span className="text-white">
+                    {savingRx ? 'Saving...' : 'Save Rx & Complete Consultation'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Digital Prescription View Modal */}
+      {rxBookingView && (
+        <PrescriptionModal booking={rxBookingView} onClose={() => setRxBookingView(null)} />
+      )}
+    </div>
   )
 }

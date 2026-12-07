@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import { Booking } from '../models/Booking.js'
+import { BlockedSlot } from '../models/BlockedSlot.js'
 import {
   VALID_MODES,
   VALID_TYPES,
@@ -15,18 +16,44 @@ export async function getSlotAvailability({ date, mode, type, department }) {
   const cleanMode = VALID_MODES.includes(mode) ? mode : 'offline'
   const cleanType = VALID_TYPES.includes(type) ? type : 'consultation'
 
-  const existing = await Booking.find({
-    booking_date: date,
-    booking_mode: cleanMode,
-    booking_type: cleanType,
-    status: { $ne: 'cancelled' },
-  }).lean()
+  const [existing, blockedDocs] = await Promise.all([
+    Booking.find({
+      booking_date: date,
+      booking_mode: cleanMode,
+      booking_type: cleanType,
+      status: { $ne: 'cancelled' },
+    }).lean(),
+    BlockedSlot.find({
+      date,
+      mode: { $in: ['all', cleanMode] },
+    }).lean(),
+  ])
 
-  const slots = computeSlotAvailability(existing, {
+  const rawSlots = computeSlotAvailability(existing, {
     date,
     mode: cleanMode,
     type: cleanType,
     department: department || '',
+  })
+
+  const slots = rawSlots.map((slotObj) => {
+    const matchedBlock = blockedDocs.find((blk) => {
+      const slotMatches = blk.time_slot === 'ALL' || blk.time_slot === slotObj.time
+      const deptMatches =
+        !blk.department ||
+        !department ||
+        blk.department.toLowerCase() === department.toLowerCase()
+      return slotMatches && deptMatches
+    })
+    if (matchedBlock) {
+      return {
+        ...slotObj,
+        available: false,
+        blocked: true,
+        reason: matchedBlock.reason || 'Doctor unavailable',
+      }
+    }
+    return slotObj
   })
 
   return {
@@ -70,8 +97,32 @@ export async function createSlotBooking(payload, user = null) {
     )
   }
 
+  const blocked = await BlockedSlot.findOne({
+    date: data.date,
+    mode: { $in: ['all', data.bookingMode] },
+    time_slot: { $in: ['ALL', data.slot] },
+    ...(data.department
+      ? { $or: [{ department: '' }, { department: data.department }] }
+      : {}),
+  }).lean()
+
+  if (blocked) {
+    throw Object.assign(
+      new Error(
+        `The ${data.slot} slot on ${data.date} is currently unavailable (${blocked.reason || 'Doctor unavailable'}).`
+      ),
+      { statusCode: 409 }
+    )
+  }
+
+  const reference = generateBookingReference(data.date)
+  const defaultVideoLink =
+    data.bookingMode === 'online'
+      ? `https://meet.jit.si/MalikLifeCare-${reference}`
+      : ''
+
   const booking = await Booking.create({
-    reference: generateBookingReference(data.date),
+    reference,
     userId: user?.sub && mongoose.Types.ObjectId.isValid(user.sub) ? user.sub : null,
     booking_type: data.bookingType,
     booking_mode: data.bookingMode,
@@ -84,6 +135,7 @@ export async function createSlotBooking(payload, user = null) {
     phone: data.phone,
     email: data.email,
     notes: data.notes,
+    video_link: defaultVideoLink,
     status: 'confirmed',
   })
 

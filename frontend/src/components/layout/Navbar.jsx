@@ -102,6 +102,8 @@ export default function Navbar() {
             {(user?.role === 'admin' || user?.role === 'doctor') && (
               <Link
                 to="/admin"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-1 text-[11px] xl:text-xs font-bold px-3 py-2 rounded-full bg-[#F5EEF4] text-[#680858] hover:bg-[#ecd9e9] transition-colors whitespace-nowrap shrink-0"
               >
                 <span>{user.role === 'admin' ? 'Admin' : 'Doctor'}</span>
@@ -120,6 +122,8 @@ export default function Navbar() {
             ) : (
               <Link
                 to="/login"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3 xl:px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-[#007C88] hover:text-[#007C88] transition-colors whitespace-nowrap shrink-0"
               >
                 <LogIn className="w-3.5 h-3.5 shrink-0" />
@@ -128,6 +132,8 @@ export default function Navbar() {
             )}
             <Link
               to="/book-appointment"
+              target="_blank"
+              rel="noopener noreferrer"
               className="btn-teal hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-4 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
             >
               <span className="text-white font-bold">Book Slot</span>
@@ -204,6 +210,8 @@ export default function Navbar() {
               {(user?.role === 'admin' || user?.role === 'doctor') && (
                 <Link
                   to="/admin"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-full flex items-center justify-center gap-2 bg-[#F5EEF4] text-[#680858] font-bold py-3 rounded-xl text-sm"
                 >
                   <span>{user.role === 'admin' ? 'Admin Portal' : 'Doctor Portal'}</span>
@@ -221,6 +229,8 @@ export default function Navbar() {
               ) : (
                 <Link
                   to="/login"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="w-full flex items-center justify-center gap-2 border border-[#007C88] text-[#007C88] font-bold py-3 rounded-xl text-sm"
                 >
                   <LogIn className="w-4 h-4" />
@@ -229,6 +239,8 @@ export default function Navbar() {
               )}
               <Link
                 to="/book-appointment"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="btn-teal w-full flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl text-sm shadow-sm"
               >
                 <span className="text-white font-bold">Book Online / Offline Slot</span>

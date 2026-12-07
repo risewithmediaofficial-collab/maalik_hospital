@@ -17,8 +17,12 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
+  LogOut,
+  FileText,
 } from 'lucide-react'
 import { Container, Badge, Card } from '../components/ui/index'
+import { MalikLogo } from '../components/common/BrandLogo'
+import PrescriptionModal from '../components/common/PrescriptionModal'
 import { DEPARTMENTS, LEADERSHIP, HOSPITAL } from '../data/constants'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -53,7 +57,7 @@ const BOOKING_STEPS = [
 ]
 
 export default function BookAppointmentPage() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
   const [activeTab, setActiveTab] = useState('book') // 'book' | 'manage'
   const [step, setStep] = useState(1) // 1 | 2 | 3
 
@@ -90,6 +94,7 @@ export default function BookAppointmentPage() {
   const [bookingsList, setBookingsList] = useState([])
   const [bookingsLoading, setBookingsLoading] = useState(false)
   const [bookingsError, setBookingsError] = useState('')
+  const [selectedRxBooking, setSelectedRxBooking] = useState(null)
 
   const loadSlots = useCallback(async () => {
     if (!selectedDate) return
@@ -202,7 +207,38 @@ export default function BookAppointmentPage() {
   }
 
   return (
-    <section className="py-10 sm:py-14 bg-[#F9FBFC] min-h-[75vh]">
+    <div className="min-h-screen bg-[#F9FBFC] flex flex-col">
+      {/* Standalone Portal Top Bar */}
+      <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
+        <Container>
+          <div className="py-3 flex items-center justify-between gap-3">
+            <Link to="/" className="shrink-0">
+              <MalikLogo />
+            </Link>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A6568] hover:text-[#007C88] transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Hospital Website</span>
+              </Link>
+              {user && (
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-red-300 hover:text-red-600 transition-colors"
+                >
+                  <span className="max-w-[110px] truncate">{user.name}</span>
+                  <LogOut className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              )}
+            </div>
+          </div>
+        </Container>
+      </header>
+
+      <section className="py-8 sm:py-12 flex-1">
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* LEFT COLUMN: Title, Mode Switcher, Step Tracker & Live Summary (Span 5) */}
@@ -855,15 +891,40 @@ export default function BookAppointmentPage() {
                           </div>
                         </div>
 
-                        {b.status === 'confirmed' && (
-                          <button
-                            type="button"
-                            onClick={() => handleCancelBooking(b)}
-                            className="px-4 py-2 rounded-full border border-red-200 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors shrink-0 self-start sm:self-center"
-                          >
-                            Cancel Slot
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                          {b.booking_mode === 'online' && b.video_link && b.status !== 'cancelled' && (
+                            <a
+                              href={b.video_link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#680858] text-white text-xs font-bold hover:bg-[#800060]"
+                            >
+                              <Video className="w-3.5 h-3.5" />
+                              <span>Join Video</span>
+                            </a>
+                          )}
+
+                          {(b.consultation?.diagnosis || b.consultation?.medications?.length > 0) && (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedRxBooking(b)}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E6F5F6] text-[#007C88] text-xs font-bold hover:bg-teal-100"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>View Rx</span>
+                            </button>
+                          )}
+
+                          {b.status === 'confirmed' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCancelBooking(b)}
+                              className="px-4 py-2 rounded-full border border-red-200 text-xs font-bold text-red-600 hover:bg-red-50 transition-colors"
+                            >
+                              Cancel Slot
+                            </button>
+                          )}
+                        </div>
                       </Card>
                     ))}
                   </div>
@@ -873,6 +934,11 @@ export default function BookAppointmentPage() {
           </div>
         </div>
       </Container>
-    </section>
+      </section>
+
+      {selectedRxBooking && (
+        <PrescriptionModal booking={selectedRxBooking} onClose={() => setSelectedRxBooking(null)} />
+      )}
+    </div>
   )
 }
