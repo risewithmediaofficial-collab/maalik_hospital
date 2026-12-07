@@ -19,9 +19,9 @@ jobs:
       - name: Deploy Application Services
         uses: appleboy/ssh-action@v1.2.0
         with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
+          host: ${{ secrets.HOST || secrets.SERVER_HOST }}
+          username: ${{ secrets.USERNAME || secrets.SERVER_USER }}
+          key: ${{ secrets.SSH_KEY || secrets.SERVER_SSH_KEY }}
           script: |
             set -eu
             cd /docker/maalik_hospital
