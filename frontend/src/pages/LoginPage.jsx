@@ -54,47 +54,50 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6 py-6">
       {/* Blurred Hospital Campus Background */}
       <img
         src="/images/facilities/hospital-exterior.jpg"
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-105 blur-[6px]"
+        className="fixed inset-0 w-full h-full object-cover object-center scale-105 blur-[6px]"
       />
 
       {/* Clinical Teal-to-Navy Translucent Backdrop */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#0A353D]/80 via-[#123A46]/75 to-[#3D0A35]/75 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-gradient-to-br from-[#0A353D]/80 via-[#123A46]/75 to-[#3D0A35]/75 backdrop-blur-[2px]"
       />
 
-      {/* Standalone Login Card Container (Narayana Health clean clinical style) */}
-      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-xl rounded-[28px] shadow-2xl overflow-hidden border border-white/40">
-        {/* Left Clinical Brand Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#007C88] via-[#065E68] to-[#173C4B] text-white p-7 sm:p-9 flex flex-col justify-between">
+      {/* Standalone Login Card Container */}
+      <div className="relative z-10 w-full max-w-md lg:max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-[28px] shadow-2xl overflow-hidden border border-white/40 my-auto">
+        {/* Left Clinical Brand Panel (Compact on Mobile, Full on Desktop) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#007C88] via-[#065E68] to-[#173C4B] text-white p-5 sm:p-7 lg:p-9 flex flex-col justify-between">
           <div className="flex flex-col items-start">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-100 hover:text-white transition-colors mb-6"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Hospital</span>
-            </Link>
+            <div className="w-full flex items-center justify-between lg:flex-col lg:items-start gap-3 mb-3 lg:mb-6">
+              <div className="bg-white rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 shadow-sm">
+                <MalikLogo size="small" />
+              </div>
 
-            <div className="bg-white rounded-2xl px-4 py-2.5 shadow-sm mb-6">
-              <MalikLogo />
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 text-xs font-bold text-teal-100 hover:text-white transition-colors lg:order-first lg:mb-4"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+                <span className="hidden lg:inline">to Hospital</span>
+              </Link>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-tight">
               Patient Care &amp; Slot Portal
             </h1>
-            <p className="mt-3 text-xs sm:text-sm text-teal-100/90 leading-relaxed">
+            <p className="hidden lg:block mt-3 text-sm text-teal-100/90 leading-relaxed">
               Sign in to book online video consultations or offline in-person hospital visits at Malik Life Care Hospital, Krishnagiri.
             </p>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/15 space-y-3 text-xs text-teal-50">
+          <div className="hidden lg:block mt-8 pt-6 border-t border-white/15 space-y-3 text-xs text-teal-50">
             <div className="flex items-center gap-2.5">
               <Calendar className="w-4 h-4 text-teal-300 shrink-0" />
               <span>Real-time Online &amp; Offline slot availability</span>
@@ -107,12 +110,12 @@ export default function LoginPage() {
         </div>
 
         {/* Right Form Panel */}
-        <div className="lg:col-span-7 p-6 sm:p-9 md:p-10 bg-white">
-          <div className="mb-6">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#173C4B]">
+        <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 bg-white">
+          <div className="mb-4 sm:mb-6">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-[#173C4B]">
               {mode === 'login' ? 'Welcome Back' : 'Create Patient Account'}
             </h2>
-            <p className="text-xs sm:text-sm text-[#6B8A8D] mt-1">
+            <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5 sm:mt-1">
               {mode === 'login'
                 ? 'Enter your registered phone number or email to continue.'
                 : 'Register once for faster online and offline slot bookings.'}

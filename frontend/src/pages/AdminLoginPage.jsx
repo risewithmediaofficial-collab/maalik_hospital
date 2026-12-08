@@ -43,52 +43,55 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden flex items-center justify-center p-4 sm:p-6">
+    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto flex items-start sm:items-center justify-center p-3 sm:p-6 py-6">
       {/* Blurred Hospital Campus Background */}
       <img
         src="/images/facilities/hospital-exterior.jpg"
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-105 blur-[6px]"
+        className="fixed inset-0 w-full h-full object-cover object-center scale-105 blur-[6px]"
       />
 
       {/* Deep Plum-to-Navy Admin Backdrop */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-br from-[#2B0624]/85 via-[#173C4B]/80 to-[#07262B]/85 backdrop-blur-[2px]"
+        className="fixed inset-0 bg-gradient-to-br from-[#2B0624]/85 via-[#173C4B]/80 to-[#07262B]/85 backdrop-blur-[2px]"
       />
 
       {/* Standalone Admin & Doctor Login Card */}
-      <div className="relative z-10 w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-xl rounded-[28px] shadow-2xl overflow-hidden border border-white/40">
-        {/* Left Brand Panel */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-[#680858] via-[#4D0742] to-[#173C4B] text-white p-7 sm:p-9 flex flex-col justify-between">
+      <div className="relative z-10 w-full max-w-md lg:max-w-4xl grid grid-cols-1 lg:grid-cols-12 bg-white/95 backdrop-blur-xl rounded-2xl sm:rounded-[28px] shadow-2xl overflow-hidden border border-white/40 my-auto">
+        {/* Left Brand Panel (Compact on Mobile, Full on Desktop) */}
+        <div className="lg:col-span-5 bg-gradient-to-br from-[#680858] via-[#4D0742] to-[#173C4B] text-white p-5 sm:p-7 lg:p-9 flex flex-col justify-between">
           <div className="flex flex-col items-start">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-100 hover:text-white transition-colors mb-6"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Hospital</span>
-            </Link>
+            <div className="w-full flex items-center justify-between lg:flex-col lg:items-start gap-3 mb-3 lg:mb-6">
+              <div className="bg-white rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 shadow-sm">
+                <MalikLogo size="small" />
+              </div>
 
-            <div className="bg-white rounded-2xl px-4 py-2.5 shadow-sm mb-6">
-              <MalikLogo />
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1 text-xs font-bold text-purple-100 hover:text-white transition-colors lg:order-first lg:mb-4"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+                <span className="hidden lg:inline">to Hospital</span>
+              </Link>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 bg-white/15 text-purple-100 text-[0.7rem] font-bold px-3 py-1 rounded-full uppercase tracking-wider mb-3">
-              <Shield className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-1.5 bg-white/15 text-purple-100 text-[0.65rem] sm:text-[0.7rem] font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full uppercase tracking-wider mb-2 lg:mb-3">
+              <Shield className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               <span>Restricted Access</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white leading-tight">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-white leading-tight">
               Doctor &amp; Admin Portal
             </h1>
-            <p className="mt-3 text-xs sm:text-sm text-purple-100/90 leading-relaxed">
+            <p className="hidden lg:block mt-3 text-sm text-purple-100/90 leading-relaxed">
               Manage online &amp; offline consultation schedules, update patient slot statuses, and control staff &amp; doctor access.
             </p>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-white/15 space-y-3 text-xs text-purple-100">
+          <div className="hidden lg:block mt-8 pt-6 border-t border-white/15 space-y-3 text-xs text-purple-100">
             <div className="flex items-center gap-2.5">
               <Stethoscope className="w-4 h-4 text-teal-300 shrink-0" />
               <span>Doctors: View &amp; complete consultation slots</span>
@@ -101,12 +104,12 @@ export default function AdminLoginPage() {
         </div>
 
         {/* Right Form Panel */}
-        <div className="lg:col-span-7 p-6 sm:p-9 md:p-10 bg-white flex flex-col justify-center">
-          <div className="mb-6">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-[#173C4B]">
+        <div className="lg:col-span-7 p-5 sm:p-8 lg:p-10 bg-white flex flex-col justify-center">
+          <div className="mb-4 sm:mb-6">
+            <h2 className="text-lg sm:text-2xl font-extrabold text-[#173C4B]">
               Staff &amp; Admin Sign In
             </h2>
-            <p className="text-xs sm:text-sm text-[#6B8A8D] mt-1">
+            <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5 sm:mt-1">
               Sign in with your authorized Doctor or Administrator credentials.
             </p>
           </div>
