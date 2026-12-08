@@ -140,7 +140,7 @@ export default function Navbar() {
             </Link>
             <Link
               to="/contact"
-              className="btn-purple hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-5 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
+              className="btn-purple hidden xl:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-5 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
             >
               <Phone className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-white shrink-0" />
               <span className="text-white font-bold">Contact Us</span>

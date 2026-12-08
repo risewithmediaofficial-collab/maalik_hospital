@@ -376,7 +376,7 @@ export default function AdminDashboardPage() {
   })
 
   return (
-    <div className="min-h-screen bg-[#F9FBFC] flex flex-col">
+    <div className="min-h-screen bg-[#F9FBFC] flex flex-col overflow-x-hidden">
       {/* Standalone Admin / Doctor Portal Top Bar (No Website Navbar/Links) */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <Container>
@@ -405,7 +405,7 @@ export default function AdminDashboardPage() {
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* LEFT COLUMN: Portal Header, Navigation Tabs & 2x2 Stats (Span 5) */}
-            <div className="lg:col-span-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-5">
+            <div className="lg:col-span-5 min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-5">
               <div>
                 <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
                   {isAdmin ? (
@@ -515,7 +515,7 @@ export default function AdminDashboardPage() {
             </div>
 
             {/* RIGHT COLUMN: Active Queue / Schedule / Access Controls (Span 7) */}
-            <div className="lg:col-span-7 space-y-5">
+            <div className="lg:col-span-7 min-w-0 space-y-5">
               {error && (
                 <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -577,7 +577,7 @@ export default function AdminDashboardPage() {
                   <select
                     value={modeFilter}
                     onChange={(e) => setModeFilter(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                    className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
                   >
                     <option value="">All Modes</option>
                     <option value="online">Online Only</option>
@@ -586,7 +586,7 @@ export default function AdminDashboardPage() {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
+                    className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white"
                   >
                     <option value="">All Statuses</option>
                     <option value="confirmed">Confirmed (Waiting)</option>
@@ -1168,14 +1168,14 @@ export default function AdminDashboardPage() {
       {/* Clinical Consultation & Digital Prescription (Rx) Modal */}
       {consultBooking && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs"
           onClick={() => setConsultBooking(null)}
         >
           <div
-            className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col"
+            className="bg-white w-full max-w-3xl rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 bg-gradient-to-r from-[#007C88] to-[#173C4B] text-white flex items-center justify-between">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-gradient-to-r from-[#007C88] to-[#173C4B] text-white flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base sm:text-lg font-extrabold text-white">
                   Clinical Consultation &amp; Digital Rx
@@ -1193,7 +1193,7 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-5 text-sm">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-sm">
               {/* Patient Details Card */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#F4F9F9] border border-[#CBE7EA] text-xs text-[#173C4B]">
                 <div className="space-y-1">

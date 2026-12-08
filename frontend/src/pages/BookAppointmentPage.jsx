@@ -207,7 +207,7 @@ export default function BookAppointmentPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F9FBFC] flex flex-col">
+    <div className="min-h-screen bg-[#F9FBFC] flex flex-col overflow-x-hidden">
       {/* Standalone Portal Top Bar */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <Container>
@@ -240,9 +240,9 @@ export default function BookAppointmentPage() {
 
       <section className="py-8 sm:py-12 flex-1 print:hidden">
       <Container>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
-          {/* LEFT COLUMN: Title, Mode Switcher, Step Tracker & Live Summary (Span 5) */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+            {/* LEFT COLUMN: Title, Mode Switcher, Step Tracker & Live Summary (Span 5) */}
+            <div className="lg:col-span-5 min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto lg:pr-2 space-y-5">
             <div>
               <Badge variant="primary" className="mb-3">
                 <Calendar className="w-3.5 h-3.5 text-[#007C88]" />
@@ -254,11 +254,11 @@ export default function BookAppointmentPage() {
               </h1>
 
               {/* Tab Switcher */}
-              <div className="mt-5 inline-flex p-1 rounded-full bg-white border border-gray-200 shadow-2xs">
+              <div className="mt-5 flex w-full sm:inline-flex sm:w-auto p-1 rounded-full bg-white border border-gray-200 shadow-2xs">
                 <button
                   type="button"
                   onClick={() => setActiveTab('book')}
-                  className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  className={`flex-1 sm:flex-initial text-center px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
                     activeTab === 'book'
                       ? 'bg-[#007C88] text-white shadow-xs'
                       : 'text-[#4A6568] hover:text-[#173C4B]'
@@ -269,7 +269,7 @@ export default function BookAppointmentPage() {
                 <button
                   type="button"
                   onClick={() => setActiveTab('manage')}
-                  className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
+                  className={`flex-1 sm:flex-initial text-center px-3 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${
                     activeTab === 'manage'
                       ? 'bg-[#680858] text-white shadow-xs'
                       : 'text-[#4A6568] hover:text-[#173C4B]'
@@ -389,7 +389,7 @@ export default function BookAppointmentPage() {
           </div>
 
           {/* RIGHT COLUMN: Step-by-Step Form Wizard or Manage Bookings (Span 7) */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 min-w-0">
             {activeTab === 'book' ? (
               confirmedBooking ? (
                 <Card className="text-center py-10 sm:py-12">
@@ -529,7 +529,7 @@ export default function BookAppointmentPage() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
+                          <div className="min-w-0">
                             <label className="block text-xs font-bold text-[#173C4B] uppercase tracking-wider mb-1.5">
                               Department *
                             </label>
@@ -539,7 +539,7 @@ export default function BookAppointmentPage() {
                                 setDepartment(e.target.value)
                                 setSelectedSlot('')
                               }}
-                              className="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
+                              className="w-full max-w-full min-w-0 truncate px-3.5 py-3 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
                             >
                               {DEPARTMENT_OPTIONS.map((dept) => (
                                 <option key={dept} value={dept}>
@@ -549,14 +549,14 @@ export default function BookAppointmentPage() {
                             </select>
                           </div>
 
-                          <div>
+                          <div className="min-w-0">
                             <label className="block text-xs font-bold text-[#173C4B] uppercase tracking-wider mb-1.5">
                               Preferred Doctor
                             </label>
                             <select
                               value={doctorName}
                               onChange={(e) => setDoctorName(e.target.value)}
-                              className="w-full px-3.5 py-3 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
+                              className="w-full max-w-full min-w-0 truncate px-3.5 py-3 rounded-xl border border-gray-200 text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
                             >
                               {DOCTOR_OPTIONS.map((doc) => (
                                 <option key={doc} value={doc}>
@@ -800,7 +800,7 @@ export default function BookAppointmentPage() {
                     <select
                       value={filterMode}
                       onChange={(e) => setFilterMode(e.target.value)}
-                      className="px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-[#173C4B] bg-white"
+                      className="w-full sm:w-auto min-w-0 px-4 py-3 rounded-xl border border-gray-200 text-sm font-medium text-[#173C4B] bg-white"
                     >
                       <option value="">All Modes</option>
                       <option value="online">Online</option>

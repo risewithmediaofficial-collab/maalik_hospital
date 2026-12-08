@@ -12,17 +12,17 @@ export default function PrescriptionModal({ booking, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs print:static print:inset-auto print:block print:bg-white print:p-0"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-xs print:static print:inset-auto print:block print:bg-white print:p-0"
       onClick={onClose}
     >
       <div
         id="prescription-print-sheet"
-        className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col print:shadow-none print:max-h-none print:rounded-none print:w-full print:max-w-none print:block"
+        className="bg-white w-full max-w-2xl rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[94vh] flex flex-col print:shadow-none print:max-h-none print:rounded-none print:w-full print:max-w-none print:block"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Action Bar (Hidden in Print) */}
-        <div className="px-6 py-3.5 bg-[#173C4B] text-white flex items-center justify-between print:hidden">
-          <span className="text-xs sm:text-sm font-bold text-teal-100">
+        <div className="px-4 sm:px-6 py-3 bg-[#173C4B] text-white flex items-center justify-between gap-2 print:hidden">
+          <span className="text-xs sm:text-sm font-bold text-teal-100 truncate">
             Prescription Preview · {booking.reference}
           </span>
           <div className="flex items-center gap-2">
@@ -46,7 +46,7 @@ export default function PrescriptionModal({ booking, onClose }) {
         </div>
 
         {/* Printable Professional Prescription Sheet */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-5 text-sm text-[#173C4B] print:p-0 print:overflow-visible">
+        <div className="p-4 sm:p-8 overflow-y-auto space-y-5 text-sm text-[#173C4B] print:p-0 print:overflow-visible">
           {/* Hospital Letterhead */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b-2 border-[#007C88]">
             <MalikLogo />
@@ -148,8 +148,8 @@ export default function PrescriptionModal({ booking, onClose }) {
                 <Pill className="w-3.5 h-3.5" />
                 <span>&#8478; Prescribed Medications</span>
               </h3>
-              <div className="border border-gray-200 rounded-xl overflow-hidden">
-                <table className="w-full text-left text-xs">
+              <div className="border border-gray-200 rounded-xl overflow-x-auto">
+                <table className="w-full min-w-[460px] text-left text-xs">
                   <thead className="bg-[#F4F9F9] text-[#173C4B] uppercase text-[0.65rem] border-b border-gray-200">
                     <tr>
                       <th className="px-3 py-2">#</th>
