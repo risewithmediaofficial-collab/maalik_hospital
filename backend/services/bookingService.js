@@ -147,27 +147,47 @@ export async function listSlotBookings({ ref = '', phone = '', date = '', mode =
   const cleanRef = String(ref || '').trim().toUpperCase()
   const cleanPhone = normalizePhone(phone)
   const cleanDate = String(date || '').trim()
+  const isStaff = user && ['admin', 'doctor'].includes(user.role)
 
-  if (cleanRef) filter.reference = cleanRef
-  if (cleanDate) filter.booking_date = cleanDate
-  if (VALID_MODES.includes(mode)) filter.booking_mode = mode
-  if (mine && user?.sub) {
-    filter.$or = [
-      { userId: user.sub },
-      ...(user.phone ? [{ phone: user.phone }] : []),
-    ]
+  if (!isStaff) {
+    if (user?.sub && (mine || (!cleanRef && !cleanPhone))) {
+      filter.$or = [
+        { userId: user.sub },
+        ...(user.phone ? [{ phone: normalizePhone(user.phone) }] : []),
+      ]
+    } else if (cleanRef) {
+      filter.reference = cleanRef
+      if (cleanPhone.length >= 10) {
+        filter.phone = cleanPhone
+      }
+    } else if (cleanPhone.length >= 10) {
+      filter.phone = cleanPhone
+    } else {
+      return []
+    }
+  } else {
+    if (cleanRef) filter.reference = cleanRef
+    if (cleanDate) filter.booking_date = cleanDate
+    if (mine && user?.sub) {
+      filter.$or = [
+        { userId: user.sub },
+        ...(user.phone ? [{ phone: normalizePhone(user.phone) }] : []),
+      ]
+    }
   }
+
+  if (VALID_MODES.includes(mode)) filter.booking_mode = mode
 
   const rows = await Booking.find(filter).sort({ created_at: -1 }).limit(100)
   let mapped = rows.map((r) => r.toApiObject())
 
-  if (cleanPhone) {
+  if (isStaff && cleanPhone) {
     mapped = mapped.filter((b) => normalizePhone(b.phone).includes(cleanPhone))
   }
   return mapped
 }
 
-export async function updateSlotBookingStatus(idOrRef, status) {
+export async function updateSlotBookingStatus(idOrRef, status, user = null) {
   const cleanStatus = String(status || '').trim()
   if (!VALID_STATUSES.includes(cleanStatus)) {
     throw Object.assign(new Error('Invalid status value.'), { statusCode: 400 })
@@ -177,15 +197,30 @@ export async function updateSlotBookingStatus(idOrRef, status) {
     ? { _id: idOrRef }
     : { reference: String(idOrRef || '').trim().toUpperCase() }
 
-  const booking = await Booking.findOneAndUpdate(
-    query,
-    { $set: { status: cleanStatus } },
-    { new: true }
-  )
-
-  if (!booking) {
+  const existing = await Booking.findOne(query)
+  if (!existing) {
     throw Object.assign(new Error('Booking not found.'), { statusCode: 404 })
   }
 
-  return booking.toApiObject()
+  const isStaff = user && ['admin', 'doctor'].includes(user.role)
+  if (!isStaff) {
+    const ownsById = user?.sub && existing.userId && existing.userId.toString() === user.sub
+    const ownsByPhone =
+      user?.phone && normalizePhone(existing.phone) === normalizePhone(user.phone)
+    if (!ownsById && !ownsByPhone) {
+      throw Object.assign(new Error('Access denied. You can only update your own bookings.'), {
+        statusCode: 403,
+      })
+    }
+    if (cleanStatus !== 'cancelled') {
+      throw Object.assign(new Error('Patients can only cancel their own bookings.'), {
+        statusCode: 403,
+      })
+    }
+  }
+
+  existing.status = cleanStatus
+  await existing.save()
+
+  return existing.toApiObject()
 }

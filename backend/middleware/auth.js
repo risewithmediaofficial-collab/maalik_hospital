@@ -1,7 +1,22 @@
+import crypto from 'node:crypto'
 import jwt from 'jsonwebtoken'
 
+const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex')
+let warnedMissingSecret = false
+
 export function getJwtSecret() {
-  return process.env.JWT_SECRET || 'maalik-hospital-dev-secret-change-in-production'
+  const configured = (process.env.JWT_SECRET || '').trim()
+  if (configured && configured !== 'maalik-hospital-jwt-secret-change-me') {
+    return configured
+  }
+  if (process.env.NODE_ENV === 'production') {
+    if (!warnedMissingSecret) {
+      warnedMissingSecret = true
+      console.warn('[SECURITY] JWT_SECRET is not set in production; using an ephemeral runtime secret.')
+    }
+    return EPHEMERAL_SECRET
+  }
+  return 'maalik-hospital-dev-secret-change-in-production'
 }
 
 export function signAuthToken(user) {

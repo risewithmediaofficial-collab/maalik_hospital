@@ -321,7 +321,9 @@ export async function sendLifeCareOtp({ name, phone }) {
       expiresInSeconds: OTP_EXPIRY_SECONDS,
       cooldownSeconds: RESEND_COOLDOWN_SECONDS,
       resendsRemaining: Math.max(0, MAX_RESENDS_PER_WINDOW - nextResendCount),
-      ...(process.env.SMS_GATEWAY_ENABLED === 'true' ? {} : { devOtp: otp }),
+      ...(process.env.NODE_ENV !== 'production' && process.env.SMS_GATEWAY_ENABLED !== 'true'
+        ? { devOtp: otp }
+        : {}),
     }
   }
 
@@ -348,7 +350,9 @@ export async function sendLifeCareOtp({ name, phone }) {
     expiresInSeconds: OTP_EXPIRY_SECONDS,
     cooldownSeconds: RESEND_COOLDOWN_SECONDS,
     resendsRemaining: MAX_RESENDS_PER_WINDOW,
-    ...(process.env.SMS_GATEWAY_ENABLED === 'true' ? {} : { devOtp: otp }),
+    ...(process.env.NODE_ENV !== 'production' && process.env.SMS_GATEWAY_ENABLED !== 'true'
+      ? { devOtp: otp }
+      : {}),
   }
 }
 

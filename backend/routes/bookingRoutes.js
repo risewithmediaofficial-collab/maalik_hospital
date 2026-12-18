@@ -52,7 +52,7 @@ router.post('/bookings', requireAuth, async (req, res, next) => {
 
 router.patch('/bookings/:id', requireAuth, async (req, res, next) => {
   try {
-    const booking = await updateSlotBookingStatus(req.params.id, req.body?.status)
+    const booking = await updateSlotBookingStatus(req.params.id, req.body?.status, req.user)
     res.json({ booking })
   } catch (err) {
     next(err)

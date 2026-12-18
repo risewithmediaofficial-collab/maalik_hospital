@@ -12,9 +12,19 @@ import { ensureDefaultAccounts } from './services/seedService.js'
 const app = express()
 const PORT = Number(process.env.PORT || 8787)
 
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || true,
+    origin:
+      allowedOrigins.length > 0 && !allowedOrigins.includes('*')
+        ? allowedOrigins
+        : process.env.NODE_ENV === 'production'
+          ? false
+          : true,
     credentials: true,
   })
 )
