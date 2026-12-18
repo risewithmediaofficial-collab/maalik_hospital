@@ -250,24 +250,26 @@ export default function LifeCareEnquiriesTab({
 
   return (
     <div className="space-y-4">
-      <Card>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-lg font-extrabold text-[#173C4B]">
-              Life Care Help – Enquiries
+      <Card className="p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-extrabold text-[#173C4B]">
+              {isAdmin ? 'Life Care Help – Enquiries' : 'My Care Tickets'}
             </h2>
-            <p className="text-xs text-[#6B8A8D]">
-              Manage enquiries, assign doctors, export CSV, convert to appointments, and customize questions.
+            <p className="text-xs text-[#6B8A8D] mt-0.5">
+              {isAdmin
+                ? 'Manage patient enquiries, assign doctors, export CSV, and convert to appointments.'
+                : 'View and update Life Care Help tickets assigned to you.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setSubTab('enquiries')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+              className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
                 subTab === 'enquiries'
-                  ? 'bg-[#007C88] text-white'
+                  ? 'bg-[#007C88] text-white shadow-xs'
                   : 'bg-gray-100 text-[#4A6568] hover:text-[#173C4B]'
               }`}
             >
@@ -277,9 +279,9 @@ export default function LifeCareEnquiriesTab({
               <button
                 type="button"
                 onClick={() => setSubTab('questions')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`px-3.5 py-2 rounded-full text-xs font-bold transition-all ${
                   subTab === 'questions'
-                    ? 'bg-[#680858] text-white'
+                    ? 'bg-[#680858] text-white shadow-xs'
                     : 'bg-gray-100 text-[#4A6568] hover:text-[#173C4B]'
                 }`}
               >
@@ -290,7 +292,7 @@ export default function LifeCareEnquiriesTab({
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#007C88] text-[#007C88] hover:bg-[#E6F5F6] text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#007C88] text-[#007C88] hover:bg-[#E6F5F6] text-xs font-bold transition-colors"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV</span>

@@ -1024,10 +1024,9 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             )
-          ) : (
+          ) : activeTab === 'access' && isAdmin ? (
             /* Admin Only: Manage Doctors & User Access */
-            isAdmin && (
-              <div className="space-y-4">
+            <div className="space-y-4">
                 <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
@@ -1198,8 +1197,7 @@ export default function AdminDashboardPage() {
                   ))}
                 </div>
               </div>
-            )
-          )}
+          ) : null}
 
           {activeTab === 'life_care_enquiries' && (
             <LifeCareEnquiriesTab
