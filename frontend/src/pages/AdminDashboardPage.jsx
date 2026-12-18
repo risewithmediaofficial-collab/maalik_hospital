@@ -24,6 +24,8 @@ import { Container, Badge, Card } from '../components/ui/index'
 import { MalikLogo } from '../components/common/BrandLogo'
 import PrescriptionModal from '../components/common/PrescriptionModal'
 import TouchRxPad from '../components/common/TouchRxPad'
+import LifeCareEnquiriesTab from '../components/admin/LifeCareEnquiriesTab'
+import TestimonialsTab from '../components/admin/TestimonialsTab'
 import { DEPARTMENTS } from '../data/constants'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -40,6 +42,8 @@ import {
   fetchMedicines,
   createMedicine,
   deleteMedicine,
+  fetchAdminLifeCareEnquiries,
+  fetchAdminTestimonials,
 } from '../services/bookingApi'
 
 const TIME_SLOTS = [
@@ -68,6 +72,8 @@ export default function AdminDashboardPage() {
   const [bookings, setBookings] = useState([])
   const [users, setUsers] = useState([])
   const [blockedSlots, setBlockedSlots] = useState([])
+  const [lifeCareEnquiries, setLifeCareEnquiries] = useState([])
+  const [testimonials, setTestimonials] = useState([])
   const [medicines, setMedicines] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -126,19 +132,25 @@ export default function AdminDashboardPage() {
     setLoading(true)
     setError('')
     try {
-      const [overview, blockedRes, medRes] = await Promise.all([
+      const [overview, blockedRes, medRes, enquiryRes] = await Promise.all([
         fetchAdminOverview(),
         fetchBlockedSlots(),
         fetchMedicines(),
+        fetchAdminLifeCareEnquiries(),
       ])
       setStats(overview.stats || {})
       setBookings(overview.bookings || [])
       setBlockedSlots(blockedRes.blockedSlots || [])
       setMedicines(medRes.medicines || [])
+      setLifeCareEnquiries(enquiryRes.enquiries || [])
 
       if (isAdmin) {
-        const userRes = await fetchAdminUsers()
+        const [userRes, testimonialRes] = await Promise.all([
+          fetchAdminUsers(),
+          fetchAdminTestimonials(),
+        ])
         setUsers(userRes.users || [])
+        setTestimonials(testimonialRes.testimonials || [])
       }
     } catch (err) {
       setError(err.message || 'Failed to load portal data.')
@@ -455,6 +467,20 @@ export default function AdminDashboardPage() {
                     {blockedSlots.length}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('life_care_enquiries')}
+                  className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                    activeTab === 'life_care_enquiries'
+                      ? 'bg-[#007C88] text-white shadow-xs'
+                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                  }`}
+                >
+                  <span>{isAdmin ? 'Life Care Help – Enquiries' : 'My Care Tickets'}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'life_care_enquiries' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                    {lifeCareEnquiries.length}
+                  </span>
+                </button>
                 {isAdmin && (
                   <>
                     <button
@@ -483,6 +509,20 @@ export default function AdminDashboardPage() {
                       <span>Doctors &amp; Access</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'access' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
                         {users.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('testimonials')}
+                      className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
+                        activeTab === 'testimonials'
+                          ? 'bg-[#680858] text-white shadow-xs'
+                          : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                      }`}
+                    >
+                      <span>Video Testimonials</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'testimonials' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                        {testimonials.length}
                       </span>
                     </button>
                   </>
@@ -1159,6 +1199,27 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
             )
+          )}
+
+          {activeTab === 'life_care_enquiries' && (
+            <LifeCareEnquiriesTab
+              enquiries={lifeCareEnquiries}
+              staffUsers={users}
+              isAdmin={isAdmin}
+              onBookingCreated={loadData}
+              onUpdated={(updated) =>
+                setLifeCareEnquiries((prev) =>
+                  prev.map((item) => (item.id === updated.id ? updated : item))
+                )
+              }
+            />
+          )}
+
+          {activeTab === 'testimonials' && isAdmin && (
+            <TestimonialsTab
+              testimonials={testimonials}
+              onRefresh={loadData}
+            />
           )}
             </div>
           </div>

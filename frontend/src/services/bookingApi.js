@@ -19,13 +19,14 @@ export function setStoredToken(token) {
 
 async function requestJson(path, options = {}) {
   const token = getStoredToken()
+  const { headers: optionHeaders, ...restOptions } = options
   const res = await fetch(`${API_BASE}${path}`, {
+    ...restOptions,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
+      ...(optionHeaders || {}),
     },
-    ...options,
   })
 
   const data = await res.json().catch(() => ({}))
@@ -156,6 +157,128 @@ export function createMedicine(payload) {
 
 export function deleteMedicine(id) {
   return requestJson(`/api/admin/medicines/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+// Life Care Help Funnel API
+export function fetchLifeCareQuestions() {
+  return requestJson('/api/life-care-help/questions')
+}
+
+export function sendLifeCareOtp({ name, phone }) {
+  return requestJson('/api/life-care-help/otp/send', {
+    method: 'POST',
+    body: JSON.stringify({ name, phone }),
+  })
+}
+
+export function verifyLifeCareOtp({ phone, otp }) {
+  return requestJson('/api/life-care-help/otp/verify', {
+    method: 'POST',
+    body: JSON.stringify({ phone, otp }),
+  })
+}
+
+export function verifyLifeCareSession(helpToken) {
+  return requestJson('/api/life-care-help/session', {
+    headers: {
+      Authorization: `Bearer ${helpToken}`,
+    },
+  })
+}
+
+export function submitLifeCareEnquiry(helpToken, answers, attachments = []) {
+  return requestJson('/api/life-care-help/enquiries', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${helpToken}`,
+    },
+    body: JSON.stringify({ answers, attachments }),
+  })
+}
+
+export function trackLifeCareTicket({ ticketId, phone }) {
+  const params = new URLSearchParams({ ticketId, phone })
+  return requestJson(`/api/life-care-help/tickets/track?${params.toString()}`)
+}
+
+export function fetchAdminLifeCareEnquiries({ q = '', status = '' } = {}) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (status) params.set('status', status)
+  const qs = params.toString()
+  return requestJson(`/api/admin/life-care-enquiries${qs ? `?${qs}` : ''}`)
+}
+
+export function updateAdminLifeCareEnquiry(id, payload) {
+  return requestJson(`/api/admin/life-care-enquiries/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function convertAdminEnquiryToBooking(id, payload = {}) {
+  return requestJson(`/api/admin/life-care-enquiries/${encodeURIComponent(id)}/convert`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function fetchAdminLifeCareQuestions() {
+  return requestJson('/api/admin/life-care-questions')
+}
+
+export function createAdminLifeCareQuestion(payload) {
+  return requestJson('/api/admin/life-care-questions', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateAdminLifeCareQuestion(id, payload) {
+  return requestJson(`/api/admin/life-care-questions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteAdminLifeCareQuestion(id) {
+  return requestJson(`/api/admin/life-care-questions/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+// Video Testimonials API
+export function fetchPublicTestimonials(category = '') {
+  const qs = category && category !== 'All' ? `?category=${encodeURIComponent(category)}` : ''
+  return requestJson(`/api/testimonials${qs}`)
+}
+
+export function fetchPublicTestimonialBySlug(slug) {
+  return requestJson(`/api/testimonials/${encodeURIComponent(slug)}`)
+}
+
+export function fetchAdminTestimonials() {
+  return requestJson('/api/admin/testimonials')
+}
+
+export function createAdminTestimonial(payload) {
+  return requestJson('/api/admin/testimonials', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateAdminTestimonial(id, payload) {
+  return requestJson(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteAdminTestimonial(id) {
+  return requestJson(`/api/admin/testimonials/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }

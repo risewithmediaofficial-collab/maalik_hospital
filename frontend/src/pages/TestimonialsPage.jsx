@@ -1,13 +1,58 @@
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Play, Film, ArrowUpRight } from 'lucide-react'
+import { Play, Film, ArrowUpRight, ArrowLeft } from 'lucide-react'
 import { Container } from '../components/ui/index'
+import { MalikLogo } from '../components/common/BrandLogo'
 import { VIDEO_STORIES } from '../data/constants'
+import { fetchPublicTestimonials } from '../services/bookingApi'
 
 export default function TestimonialsPage() {
+  const [stories, setStories] = useState(VIDEO_STORIES)
+  const [activeCategory, setActiveCategory] = useState('All')
+
+  useEffect(() => {
+    let active = true
+    fetchPublicTestimonials()
+      .then((res) => {
+        if (active && Array.isArray(res?.testimonials) && res.testimonials.length > 0) {
+          setStories(res.testimonials)
+        }
+      })
+      .catch(() => {
+        // fallback to VIDEO_STORIES
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const categories = ['All', ...Array.from(new Set(stories.map((s) => s.category).filter(Boolean)))]
+  const visibleStories =
+    activeCategory === 'All'
+      ? stories
+      : stories.filter((s) => s.category === activeCategory)
+
   return (
-    <>
+    <div className="min-h-screen bg-white flex flex-col overflow-x-hidden">
+      <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
+        <Container>
+          <div className="py-3 flex items-center justify-between gap-3">
+            <Link to="/" className="shrink-0">
+              <MalikLogo />
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A6568] hover:text-[#007C88] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Hospital Home</span>
+            </Link>
+          </div>
+        </Container>
+      </header>
+
       {/* Header */}
-      <section className="bg-gradient-hero py-12 sm:py-16 text-center">
+      <section className="bg-gradient-hero py-10 sm:py-14 text-center">
         <Container>
           <div className="max-w-2xl mx-auto flex flex-col items-center text-center">
             <div className="inline-flex items-center gap-1.5 bg-[#E6F5F6] text-[#007C88] text-xs font-bold px-3.5 py-1.5 rounded-full mb-3">
@@ -15,7 +60,7 @@ export default function TestimonialsPage() {
               <span>Patient Video Reels</span>
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#173C4B] leading-tight text-center">
-              Patient <span className="text-[#007C88]">Video Stories</span>
+              Patient <span className="text-[#007C88]">Testimonials</span>
             </h1>
             <p className="mt-3 text-sm sm:text-base text-[#4A6568] leading-relaxed max-w-xl mx-auto text-justify text-justify-center">
               Select any reel below to open its dedicated story page and watch the patient experience.
@@ -25,10 +70,29 @@ export default function TestimonialsPage() {
       </section>
 
       {/* Instagram Reels Style 9:16 Grid (Videos are NOT shown open here; each opens on its own URL) */}
-      <section className="py-12 sm:py-16 md:py-20 bg-white">
+      <section className="py-10 sm:py-16 bg-white flex-1">
         <Container>
+          {categories.length > 1 && (
+            <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all border ${
+                    activeCategory === cat
+                      ? 'bg-[#007C88] text-white border-[#007C88] shadow-xs'
+                      : 'bg-white text-[#4A6568] border-gray-200 hover:border-[#007C88] hover:text-[#173C4B]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
-            {VIDEO_STORIES.map((story) => (
+            {visibleStories.map((story) => (
               <Link
                 key={story.id}
                 to={`/testimonials/${story.slug}`}
@@ -86,6 +150,6 @@ export default function TestimonialsPage() {
           </div>
         </Container>
       </section>
-    </>
+    </div>
   )
 }

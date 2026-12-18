@@ -5,6 +5,8 @@ import { connectDB, getDbState } from './config/db.js'
 import authRoutes from './routes/authRoutes.js'
 import bookingRoutes from './routes/bookingRoutes.js'
 import adminRoutes from './routes/adminRoutes.js'
+import lifeCareRoutes from './routes/lifeCareRoutes.js'
+import testimonialRoutes from './routes/testimonialRoutes.js'
 import { ensureDefaultAccounts } from './services/seedService.js'
 
 const app = express()
@@ -16,7 +18,7 @@ app.use(
     credentials: true,
   })
 )
-app.use(express.json())
+app.use(express.json({ limit: '6mb' }))
 
 app.get('/api/health', (_req, res) => {
   res.json({
@@ -28,6 +30,8 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes)
 app.use('/api/admin', adminRoutes)
+app.use('/api/life-care-help', lifeCareRoutes)
+app.use('/api/testimonials', testimonialRoutes)
 app.use('/api', bookingRoutes)
 
 app.use((err, _req, res, _next) => {

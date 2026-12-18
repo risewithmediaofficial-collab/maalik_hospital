@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import HomePage from './pages/HomePage'
 import AboutPage from './pages/AboutPage'
@@ -12,10 +12,11 @@ import GalleryPage from './pages/GalleryPage'
 import ContactPage from './pages/ContactPage'
 import TestimonialsPage from './pages/TestimonialsPage'
 import VideoStoryPage from './pages/VideoStoryPage'
-import BookAppointmentPage from './pages/BookAppointmentPage'
 import LoginPage from './pages/LoginPage'
 import AdminLoginPage from './pages/AdminLoginPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
+import LifeCareHelpPage from './pages/LifeCareHelpPage'
+import LifeCareQuestionnairePage from './pages/LifeCareQuestionnairePage'
 import RequireAuth from './components/common/RequireAuth'
 
 export default function App() {
@@ -29,21 +30,22 @@ export default function App() {
         <Route path="doctors" element={<DoctorsPage />} />
         <Route path="facilities" element={<FacilitiesPage />} />
         <Route path="lab-diagnostics" element={<LabDiagnosticsPage />} />
-        <Route path="testimonials" element={<TestimonialsPage />} />
-        <Route path="testimonials/:videoSlug" element={<VideoStoryPage />} />
         <Route path="blog" element={<BlogPage />} />
         <Route path="gallery" element={<GalleryPage />} />
         <Route path="contact" element={<ContactPage />} />
       </Route>
+      <Route path="/testimonials" element={<TestimonialsPage />} />
+      <Route path="/testimonials/:videoSlug" element={<VideoStoryPage />} />
+      <Route path="/life-care-help" element={<LifeCareHelpPage />} />
+      <Route
+        path="/life-care-help/questionnaire"
+        element={<LifeCareQuestionnairePage />}
+      />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route
         path="/book-appointment"
-        element={
-          <RequireAuth>
-            <BookAppointmentPage />
-          </RequireAuth>
-        }
+        element={<Navigate to="/life-care-help" replace />}
       />
       <Route
         path="/admin"

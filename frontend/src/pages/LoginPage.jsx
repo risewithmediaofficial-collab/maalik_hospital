@@ -44,7 +44,7 @@ export default function LoginPage() {
       }
       const isStaffPortal =
         loggedUser?.role === 'admin' || loggedUser?.role === 'doctor'
-      const target = requestedFrom || (isStaffPortal ? '/admin' : '/book-appointment')
+      const target = requestedFrom || (isStaffPortal ? '/admin' : '/life-care-help')
       navigate(target, { replace: true })
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check your details.')

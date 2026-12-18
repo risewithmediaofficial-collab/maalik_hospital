@@ -17,9 +17,9 @@ export default function Footer() {
   ]
 
   const patientLinks = [
-    { label: 'Book Consultation Slot', path: '/book-appointment', externalTab: true },
+    { label: 'Life Care Help (Book Slot)', path: '/life-care-help' },
     { label: 'Book Lab Test', path: '/lab-diagnostics' },
-    { label: 'Patient Video Stories', path: '/testimonials' },
+    { label: 'Testimonials', path: '/testimonials' },
     { label: 'Specialist Doctors', path: '/doctors' },
     { label: 'Health Blog', path: '/blog' },
     { label: 'All 11 Specialities', path: '/departments' },
@@ -41,9 +41,7 @@ export default function Footer() {
             </div>
             <div className="flex flex-col sm:flex-row w-full md:w-auto gap-3 shrink-0">
               <Link
-                to="/book-appointment"
-                target="_blank"
-                rel="noopener noreferrer"
+                to="/life-care-help"
                 className="inline-flex items-center justify-center gap-2 bg-white text-[#173C4B] font-bold text-sm px-7 py-3.5 rounded-full hover:bg-gray-100 transition-all shadow-md active:scale-95 text-center whitespace-nowrap"
               >
                 Book Slot Online

@@ -14,9 +14,10 @@ import {
   Video,
   LogIn,
   LogOut,
+  HeartHandshake,
 } from 'lucide-react'
 import { HOSPITAL } from '../../data/constants'
-import { MalikLogo } from '../common/BrandLogo'
+import { MalikLogo, VaarisLogo } from '../common/BrandLogo'
 import { useAuth } from '../../context/AuthContext'
 
 const NAV_ITEMS = [
@@ -25,7 +26,8 @@ const NAV_ITEMS = [
   { label: 'Departments', path: '/departments', icon: LayoutGrid },
   { label: 'Doctors', path: '/doctors', icon: UserCheck },
   { label: 'Facilities', path: '/facilities', icon: Building2 },
-  { label: 'Stories', path: '/testimonials', icon: Video },
+  { label: 'Life Care Help', path: '/life-care-help', icon: HeartHandshake },
+  { label: 'Testimonials', path: '/testimonials', icon: Video },
   { label: 'Contact', path: '/contact', icon: MapPin },
 ]
 
@@ -57,13 +59,23 @@ export default function Navbar() {
     >
       <div className="section-container">
         <nav className="flex items-center justify-between gap-2 xl:gap-4">
-          {/* Logo */}
-          <Link to="/" className="shrink-0 flex items-center">
-            <MalikLogo />
-          </Link>
+          {/* Logos: Malik Life Care Hospital + VAARIS Fertility & IVF */}
+          <div className="shrink-0 flex items-center gap-2 sm:gap-3">
+            <Link to="/" className="shrink-0 flex items-center">
+              <MalikLogo />
+            </Link>
+            <span className="h-8 sm:h-10 w-px bg-gray-200 shrink-0" aria-hidden="true" />
+            <Link
+              to="/departments/vaaris-fertility-ivf"
+              className="shrink-0 flex items-center"
+              title="VAARIS Fertility & IVF Centre"
+            >
+              <VaarisLogo />
+            </Link>
+          </div>
 
           {/* Center Navigation Pill Bar (MedixWeb aesthetic) */}
-          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 bg-[#F4F7F7] px-2 xl:px-3 py-1.5 rounded-full border border-gray-200/80 shadow-2xs">
+          <div className="hidden xl:flex items-center gap-0.5 2xl:gap-1 bg-[#F4F7F7] px-2 py-1.5 rounded-full border border-gray-200/80 shadow-2xs">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const isActive =
@@ -75,7 +87,7 @@ export default function Navbar() {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex items-center gap-1 xl:gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full text-[11px] xl:text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-200 ${
+                  className={`flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all duration-200 ${
                     isActive
                       ? 'bg-[#007C88] !text-white shadow-xs'
                       : 'text-[#364B4D] hover:text-[#007C88] hover:bg-white/90'
@@ -131,25 +143,15 @@ export default function Navbar() {
               </Link>
             )}
             <Link
-              to="/book-appointment"
-              target="_blank"
-              rel="noopener noreferrer"
+              to="/life-care-help"
               className="btn-teal hidden sm:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-4 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
             >
               <span className="text-white font-bold">Book Slot</span>
             </Link>
-            <Link
-              to="/contact"
-              className="btn-purple hidden xl:inline-flex items-center gap-1.5 text-[11px] xl:text-xs font-bold px-3.5 xl:px-5 py-2 rounded-full shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 whitespace-nowrap shrink-0"
-            >
-              <Phone className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-white shrink-0" />
-              <span className="text-white font-bold">Contact Us</span>
-            </Link>
-
             {/* Mobile Menu Toggle Button */}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="lg:hidden w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-[#173C4B] hover:bg-gray-200 transition-colors"
+              className="xl:hidden w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-[#173C4B] hover:bg-gray-200 transition-colors"
               aria-label="Toggle menu"
             >
               {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -181,7 +183,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer (Clean, Large Touch Targets, Fully Responsive) */}
       {isOpen && (
-        <div className="lg:hidden border-t border-gray-100 bg-white/98 backdrop-blur-xl shadow-2xl animate-fade-in-up">
+        <div className="xl:hidden border-t border-gray-100 bg-white/98 backdrop-blur-xl shadow-2xl animate-fade-in-up">
           <div className="section-container py-5 space-y-2">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
@@ -238,12 +240,10 @@ export default function Navbar() {
                 </Link>
               )}
               <Link
-                to="/book-appointment"
-                target="_blank"
-                rel="noopener noreferrer"
+                to="/life-care-help"
                 className="btn-teal w-full flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl text-sm shadow-sm"
               >
-                <span className="text-white font-bold">Book Online / Offline Slot</span>
+                <span className="text-white font-bold">Book Slot (Life Care Help)</span>
               </Link>
               <Link
                 to="/contact"

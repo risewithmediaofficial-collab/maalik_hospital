@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -10,24 +10,41 @@ import {
   Play,
   Video,
 } from 'lucide-react'
+import { MalikLogo } from '../components/common/BrandLogo'
 import { Container } from '../components/ui/index'
 import { VIDEO_STORIES } from '../data/constants'
+import { fetchPublicTestimonials } from '../services/bookingApi'
 
 export default function VideoStoryPage() {
   const { videoSlug } = useParams()
   const [copied, setCopied] = useState(false)
+  const [stories, setStories] = useState(VIDEO_STORIES)
+
+  useEffect(() => {
+    let active = true
+    fetchPublicTestimonials()
+      .then((res) => {
+        if (active && Array.isArray(res?.testimonials) && res.testimonials.length > 0) {
+          setStories(res.testimonials)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Match "video-01", "01", "video-1", or "1"
   const normalized = (videoSlug || '').toLowerCase().replace(/^video-/, '').padStart(2, '0')
-  const currentIndex = VIDEO_STORIES.findIndex(
+  const currentIndex = stories.findIndex(
     (item) => item.slug === (videoSlug || '').toLowerCase() || item.code === normalized
   )
 
-  const story = currentIndex >= 0 ? VIDEO_STORIES[currentIndex] : null
-  const prevStory = currentIndex > 0 ? VIDEO_STORIES[currentIndex - 1] : null
+  const story = currentIndex >= 0 ? stories[currentIndex] : null
+  const prevStory = currentIndex > 0 ? stories[currentIndex - 1] : null
   const nextStory =
-    currentIndex >= 0 && currentIndex < VIDEO_STORIES.length - 1
-      ? VIDEO_STORIES[currentIndex + 1]
+    currentIndex >= 0 && currentIndex < stories.length - 1
+      ? stories[currentIndex + 1]
       : null
 
   const handleCopyUrl = () => {
@@ -68,7 +85,25 @@ export default function VideoStoryPage() {
     story.videoUrl && /\.(mp4|webm|ogg)(\?.*)?$/i.test(story.videoUrl)
 
   return (
-    <section className="py-10 sm:py-14 md:py-16 bg-gradient-hero min-h-[80vh]">
+    <div className="min-h-screen bg-gradient-hero flex flex-col overflow-x-hidden">
+      <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
+        <Container>
+          <div className="py-3 flex items-center justify-between gap-3">
+            <Link to="/" className="shrink-0">
+              <MalikLogo />
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4A6568] hover:text-[#007C88] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Hospital Home</span>
+            </Link>
+          </div>
+        </Container>
+      </header>
+
+      <section className="py-10 sm:py-14 md:py-16 flex-1">
       <Container>
         {/* Top Back Link */}
         <div className="max-w-4xl mx-auto mb-6 flex items-center justify-between gap-4">
@@ -222,5 +257,6 @@ export default function VideoStoryPage() {
         </div>
       </Container>
     </section>
+    </div>
   )
 }

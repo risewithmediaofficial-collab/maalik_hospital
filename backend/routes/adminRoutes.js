@@ -14,6 +14,21 @@ import {
   createMedicine,
   deleteMedicine,
 } from '../services/adminService.js'
+import {
+  listLifeCareEnquiries,
+  updateLifeCareEnquiry,
+  convertEnquiryToBooking,
+  listAllLifeCareQuestions,
+  createLifeCareQuestion,
+  updateLifeCareQuestion,
+  deleteLifeCareQuestion,
+} from '../services/lifeCareService.js'
+import {
+  listTestimonials,
+  createTestimonial,
+  updateTestimonial,
+  deleteTestimonial,
+} from '../services/testimonialService.js'
 
 const router = Router()
 
@@ -123,6 +138,114 @@ router.patch('/users/:id', requireRole('admin'), async (req, res, next) => {
 router.delete('/users/:id', requireRole('admin'), async (req, res, next) => {
   try {
     const result = await deleteUserAccount(req.params.id, req.user.sub)
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Life Care Help – Enquiries (Admin sees all; Doctor sees tickets assigned to them)
+router.get('/life-care-enquiries', requireRole('admin', 'doctor'), async (req, res, next) => {
+  try {
+    const enquiries = await listLifeCareEnquiries(
+      {
+        q: req.query.q || '',
+        status: req.query.status || '',
+      },
+      req.user
+    )
+    res.json({ enquiries })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.patch('/life-care-enquiries/:id', requireRole('admin', 'doctor'), async (req, res, next) => {
+  try {
+    const enquiry = await updateLifeCareEnquiry(req.params.id, req.body || {}, req.user)
+    res.json({ enquiry })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/life-care-enquiries/:id/convert', requireRole('admin', 'doctor'), async (req, res, next) => {
+  try {
+    const result = await convertEnquiryToBooking(req.params.id, req.body || {}, req.user)
+    res.status(201).json(result)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Life Care Help – Dynamic Questions Manager (Admin)
+router.get('/life-care-questions', requireRole('admin'), async (_req, res, next) => {
+  try {
+    const questions = await listAllLifeCareQuestions()
+    res.json({ questions })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/life-care-questions', requireRole('admin'), async (req, res, next) => {
+  try {
+    const question = await createLifeCareQuestion(req.body || {})
+    res.status(201).json({ question })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.patch('/life-care-questions/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const question = await updateLifeCareQuestion(req.params.id, req.body || {})
+    res.json({ question })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.delete('/life-care-questions/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const result = await deleteLifeCareQuestion(req.params.id)
+    res.json(result)
+  } catch (err) {
+    next(err)
+  }
+})
+
+// Video Testimonials Manager (Admin)
+router.get('/testimonials', requireRole('admin'), async (_req, res, next) => {
+  try {
+    const testimonials = await listTestimonials({ includeInactive: true })
+    res.json({ testimonials })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.post('/testimonials', requireRole('admin'), async (req, res, next) => {
+  try {
+    const testimonial = await createTestimonial(req.body || {})
+    res.status(201).json({ testimonial })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.patch('/testimonials/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const testimonial = await updateTestimonial(req.params.id, req.body || {})
+    res.json({ testimonial })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.delete('/testimonials/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const result = await deleteTestimonial(req.params.id)
     res.json(result)
   } catch (err) {
     next(err)
