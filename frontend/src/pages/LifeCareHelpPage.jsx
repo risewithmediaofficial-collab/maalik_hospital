@@ -50,6 +50,7 @@ export default function LifeCareHelpPage() {
   const [statusMsg, setStatusMsg] = useState('')
 
   // Live Ticket Tracker state
+  const [showTracker, setShowTracker] = useState(false)
   const [trackTicketId, setTrackTicketId] = useState('')
   const [trackPhone, setTrackPhone] = useState('')
   const [tracking, setTracking] = useState(false)
@@ -329,82 +330,108 @@ export default function LifeCareHelpPage() {
                 </button>
               </div>
             </form>
-          </Card>
 
-          {/* Live Ticket Status Tracker */}
-          <Card className="p-5 sm:p-6">
-            <div className="flex items-center gap-2 mb-3">
-              <Ticket className="w-4 h-4 text-[#007C88]" />
-              <h2 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
-                Already Submitted? Track Ticket Status
-              </h2>
-            </div>
-
-            <form onSubmit={handleTrackTicket} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input
-                type="text"
-                value={trackTicketId}
-                onChange={(e) => setTrackTicketId(e.target.value.toUpperCase())}
-                placeholder="Ticket ID (e.g. LCH-...)"
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
-              />
-              <input
-                type="tel"
-                inputMode="numeric"
-                maxLength={10}
-                value={trackPhone}
-                onChange={(e) => setTrackPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                placeholder="10-digit Mobile Number"
-                required
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
-              />
+            <div className="mt-5 pt-4 border-t border-gray-100 flex justify-center">
               <button
-                type="submit"
-                disabled={tracking}
-                className="btn-teal px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                type="button"
+                onClick={() => setShowTracker((prev) => !prev)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#CBE7EA] bg-[#F4F9F9] hover:bg-[#E6F5F6] text-xs font-bold text-[#007C88] transition-colors"
               >
-                <Search className="w-3.5 h-3.5" />
-                <span>{tracking ? 'Checking...' : 'Check Status'}</span>
+                <Ticket className="w-3.5 h-3.5" />
+                <span>
+                  {showTracker
+                    ? 'Hide Ticket Status Tracker'
+                    : 'Already Submitted? Track Ticket Status'}
+                </span>
               </button>
-            </form>
-
-            {trackError && (
-              <p className="mt-3 text-xs text-red-600 font-semibold">{trackError}</p>
-            )}
-
-            {trackedTicket && (
-              <div className="mt-4 p-4 rounded-2xl bg-[#F4F9F9] border border-[#CBE7EA] text-xs sm:text-sm space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <strong className="text-[#007C88]">{trackedTicket.ticketId}</strong>
-                  <span className="px-2.5 py-0.5 rounded-full text-[0.7rem] font-extrabold uppercase bg-white border border-[#CBE7EA] text-[#173C4B]">
-                    {trackedTicket.status}
-                  </span>
-                </div>
-                <p className="text-[#173C4B]">
-                  <strong>Patient:</strong> {trackedTicket.name} ·{' '}
-                  <span className="text-[#6B8A8D]">
-                    Submitted {new Date(trackedTicket.submittedAt).toLocaleString()}
-                  </span>
-                </p>
-                {trackedTicket.assignedTo && (
-                  <p className="text-[#173C4B]">
-                    <strong>Assigned Care Coordinator / Doctor:</strong> {trackedTicket.assignedTo}
-                  </p>
-                )}
-                {trackedTicket.convertedBookingRef && (
-                  <p className="text-[#336e52] font-bold">
-                    Appointment Scheduled · Ref: {trackedTicket.convertedBookingRef}
-                  </p>
-                )}
-                {trackedTicket.remarks && (
-                  <p className="text-[#4A6568]">
-                    <strong>Care Desk Note:</strong> {trackedTicket.remarks}
-                  </p>
-                )}
-              </div>
-            )}
+            </div>
           </Card>
+
+          {/* Live Ticket Status Tracker (Shown only when user clicks button) */}
+          {showTracker && (
+            <Card className="p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-2">
+                  <Ticket className="w-4 h-4 text-[#007C88]" />
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#173C4B]">
+                    Track Ticket Status
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowTracker(false)}
+                  className="text-xs font-bold text-[#6B8A8D] hover:text-[#173C4B]"
+                >
+                  Close
+                </button>
+              </div>
+
+              <form onSubmit={handleTrackTicket} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  value={trackTicketId}
+                  onChange={(e) => setTrackTicketId(e.target.value.toUpperCase())}
+                  placeholder="Ticket ID (e.g. LCH-...)"
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
+                />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={trackPhone}
+                  onChange={(e) => setTrackPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  placeholder="10-digit Mobile Number"
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs sm:text-sm text-[#173C4B] bg-white focus:outline-none focus:border-[#007C88]"
+                />
+                <button
+                  type="submit"
+                  disabled={tracking}
+                  className="btn-teal px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>{tracking ? 'Checking...' : 'Check Status'}</span>
+                </button>
+              </form>
+
+              {trackError && (
+                <p className="mt-3 text-xs text-red-600 font-semibold">{trackError}</p>
+              )}
+
+              {trackedTicket && (
+                <div className="mt-4 p-4 rounded-2xl bg-[#F4F9F9] border border-[#CBE7EA] text-xs sm:text-sm space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-[#007C88]">{trackedTicket.ticketId}</strong>
+                    <span className="px-2.5 py-0.5 rounded-full text-[0.7rem] font-extrabold uppercase bg-white border border-[#CBE7EA] text-[#173C4B]">
+                      {trackedTicket.status}
+                    </span>
+                  </div>
+                  <p className="text-[#173C4B]">
+                    <strong>Patient:</strong> {trackedTicket.name} ·{' '}
+                    <span className="text-[#6B8A8D]">
+                      Submitted {new Date(trackedTicket.submittedAt).toLocaleString()}
+                    </span>
+                  </p>
+                  {trackedTicket.assignedTo && (
+                    <p className="text-[#173C4B]">
+                      <strong>Assigned Care Coordinator / Doctor:</strong> {trackedTicket.assignedTo}
+                    </p>
+                  )}
+                  {trackedTicket.convertedBookingRef && (
+                    <p className="text-[#336e52] font-bold">
+                      Appointment Scheduled · Ref: {trackedTicket.convertedBookingRef}
+                    </p>
+                  )}
+                  {trackedTicket.remarks && (
+                    <p className="text-[#4A6568]">
+                      <strong>Care Desk Note:</strong> {trackedTicket.remarks}
+                    </p>
+                  )}
+                </div>
+              )}
+            </Card>
+          )}
         </div>
       </Container>
       </section>
