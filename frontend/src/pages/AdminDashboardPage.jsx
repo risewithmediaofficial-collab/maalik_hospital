@@ -399,7 +399,7 @@ export default function AdminDashboardPage() {
   })
 
   return (
-    <div className="min-h-screen bg-[#F9FBFC] flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#F9FBFC] flex flex-col overflow-x-clip">
       {/* Standalone Admin / Doctor Portal Top Bar (No Website Navbar/Links) */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
         <Container>
