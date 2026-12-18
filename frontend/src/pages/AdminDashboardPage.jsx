@@ -19,8 +19,12 @@ import {
   Pill,
   PenTool,
   Printer,
+  ClipboardList,
+  CalendarOff,
+  LifeBuoy,
+  Building2,
 } from 'lucide-react'
-import { Container, Badge, Card } from '../components/ui/index'
+import { Badge, Card } from '../components/ui/index'
 import { MalikLogo } from '../components/common/BrandLogo'
 import PrescriptionModal from '../components/common/PrescriptionModal'
 import TouchRxPad from '../components/common/TouchRxPad'
@@ -402,177 +406,211 @@ export default function AdminDashboardPage() {
     <div className="min-h-screen bg-[#F9FBFC] flex flex-col overflow-x-clip">
       {/* Standalone Admin / Doctor Portal Top Bar (No Website Navbar/Links) */}
       <header className="bg-white border-b border-gray-100 sticky top-0 z-40">
-        <Container>
-          <div className="py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 shrink-0">
-              <MalikLogo />
-              <span className="hidden sm:inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-[#F5EEF4] text-[#680858]">
-                {isAdmin ? 'Admin Portal' : 'Doctor Portal'}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-red-300 hover:text-red-600 transition-colors"
-              >
-                <span className="max-w-[130px] truncate">{user?.name}</span>
-                <LogOut className="w-3.5 h-3.5 shrink-0" />
-              </button>
-            </div>
+        <div className="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 shrink-0">
+            <MalikLogo />
+            <span className="hidden sm:inline-block text-xs font-extrabold px-3 py-1 rounded-full bg-[#F5EEF4] text-[#680858]">
+              {isAdmin ? 'Admin Portal' : 'Doctor Portal'}
+            </span>
           </div>
-        </Container>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-full border border-gray-200 bg-white text-[#173C4B] hover:border-red-300 hover:text-red-600 transition-colors"
+            >
+              <span className="max-w-[130px] truncate">{user?.name}</span>
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </div>
+        </div>
       </header>
 
-      <section className="py-8 sm:py-10 flex-1 print:hidden">
-        <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-            {/* LEFT COLUMN: Portal Header, Navigation Tabs & 2x2 Stats (Span 5) */}
-            <div className="lg:col-span-5 min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 space-y-5">
-              <div>
-                <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
-                  {isAdmin ? (
-                    <Shield className="w-3.5 h-3.5 text-[#680858]" />
-                  ) : (
-                    <Stethoscope className="w-3.5 h-3.5 text-[#007C88]" />
-                  )}
-                  <span>{isAdmin ? 'Admin Access Control Portal' : 'Doctor Clinical Portal'}</span>
-                </Badge>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#173C4B]">
-                  Welcome, <span className="text-[#007C88]">{user?.name}</span>
-                </h1>
-                {user?.speciality && (
-                  <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5">
-                    Department: {user.speciality}
-                  </p>
-                )}
-              </div>
-
-              {/* Navigation Tabs */}
-              <Card className="p-2 flex flex-col gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('bookings')}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                    activeTab === 'bookings'
-                      ? 'bg-[#007C88] text-white shadow-xs'
-                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                  }`}
-                >
-                  <span>Consultation Queue</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'bookings' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                    {bookings.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('schedule')}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                    activeTab === 'schedule'
-                      ? 'bg-[#173C4B] text-white shadow-xs'
-                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                  }`}
-                >
-                  <span>Schedule &amp; Leave</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'schedule' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                    {blockedSlots.length}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('life_care_enquiries')}
-                  className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                    activeTab === 'life_care_enquiries'
-                      ? 'bg-[#007C88] text-white shadow-xs'
-                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                  }`}
-                >
-                  <span>{isAdmin ? 'Life Care Help – Enquiries' : 'My Care Tickets'}</span>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'life_care_enquiries' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                    {lifeCareEnquiries.length}
-                  </span>
-                </button>
-                {isAdmin && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('medicines')}
-                      className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                        activeTab === 'medicines'
-                          ? 'bg-[#007C88] text-white shadow-xs'
-                          : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                      }`}
-                    >
-                      <span>Medicine Catalog</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'medicines' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                        {medicines.length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('access')}
-                      className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                        activeTab === 'access'
-                          ? 'bg-[#680858] text-white shadow-xs'
-                          : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                      }`}
-                    >
-                      <span>Doctors &amp; Access</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'access' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                        {users.length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('testimonials')}
-                      className={`w-full px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between ${
-                        activeTab === 'testimonials'
-                          ? 'bg-[#680858] text-white shadow-xs'
-                          : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
-                      }`}
-                    >
-                      <span>Video Testimonials</span>
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${activeTab === 'testimonials' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
-                        {testimonials.length}
-                      </span>
-                    </button>
-                  </>
-                )}
-              </Card>
-
-              {/* Symmetrical 2x2 Stats Grid */}
-              <div className="grid grid-cols-2 gap-3.5">
-                <Card className="p-4">
-                  <span className="text-[0.7rem] font-bold uppercase text-[#6B8A8D]">Total Queue</span>
-                  <p className="text-2xl font-black text-[#173C4B] mt-1">{stats.totalBookings || 0}</p>
-                </Card>
-                <Card className="p-4">
-                  <span className="text-[0.7rem] font-bold uppercase text-[#680858]">Online Video</span>
-                  <p className="text-2xl font-black text-[#680858] mt-1">{stats.onlineBookings || 0}</p>
-                </Card>
-                <Card className="p-4">
-                  <span className="text-[0.7rem] font-bold uppercase text-[#007C88]">Offline OPD</span>
-                  <p className="text-2xl font-black text-[#007C88] mt-1">{stats.offlineBookings || 0}</p>
-                </Card>
-                <Card className="p-4">
-                  <span className="text-[0.7rem] font-bold uppercase text-[#4B9B75]">
-                    {isAdmin ? 'Doctor Accounts' : 'Completed'}
-                  </span>
-                  <p className="text-2xl font-black text-[#4B9B75] mt-1">
-                    {isAdmin ? stats.doctorCount || 0 : stats.completedCount || 0}
-                  </p>
-                </Card>
-              </div>
-            </div>
-
-            {/* RIGHT COLUMN: Active Queue / Schedule / Access Controls (Span 7) */}
-            <div className="lg:col-span-7 min-w-0 space-y-5">
-              {error && (
-                <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{error}</span>
-                </div>
+      <section className="flex-1 flex flex-col lg:flex-row w-full print:hidden">
+        {/* LEFT SIDEBAR: Portal Header & Navigation Tabs */}
+        <aside className="w-full lg:w-72 xl:w-80 shrink-0 bg-white lg:border-r border-b lg:border-b-0 border-gray-100 lg:sticky lg:top-[61px] lg:h-[calc(100vh-61px)] lg:overflow-y-auto p-4 sm:p-5 space-y-5">
+          <div>
+            <Badge variant={isAdmin ? 'vaaris' : 'primary'} className="mb-2">
+              {isAdmin ? (
+                <Shield className="w-3.5 h-3.5 text-[#680858]" />
+              ) : (
+                <Stethoscope className="w-3.5 h-3.5 text-[#007C88]" />
               )}
+              <span>{isAdmin ? 'Admin Access Control Portal' : 'Doctor Clinical Portal'}</span>
+            </Badge>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#173C4B]">
+              Welcome, <span className="text-[#007C88]">{user?.name}</span>
+            </h1>
+            {user?.speciality && (
+              <p className="text-xs sm:text-sm text-[#6B8A8D] mt-0.5">
+                Department: {user.speciality}
+              </p>
+            )}
+          </div>
+
+          {/* Navigation Tabs */}
+          <nav className="flex flex-col gap-1.5" aria-label="Dashboard Navigation">
+            <button
+              type="button"
+              onClick={() => setActiveTab('bookings')}
+              className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between gap-2 ${
+                activeTab === 'bookings'
+                  ? 'bg-[#007C88] text-white shadow-xs'
+                  : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <ClipboardList className="w-4 h-4 shrink-0" />
+                <span className="truncate">Consultation Queue</span>
+              </span>
+              <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${activeTab === 'bookings' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                {bookings.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('schedule')}
+              className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between gap-2 ${
+                activeTab === 'schedule'
+                  ? 'bg-[#173C4B] text-white shadow-xs'
+                  : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <CalendarOff className="w-4 h-4 shrink-0" />
+                <span className="truncate">Schedule &amp; Leave</span>
+              </span>
+              <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${activeTab === 'schedule' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                {blockedSlots.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('life_care_enquiries')}
+              className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between gap-2 ${
+                activeTab === 'life_care_enquiries'
+                  ? 'bg-[#007C88] text-white shadow-xs'
+                  : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+              }`}
+            >
+              <span className="flex items-center gap-2.5 min-w-0">
+                <LifeBuoy className="w-4 h-4 shrink-0" />
+                <span className="truncate">{isAdmin ? 'Life Care Help – Enquiries' : 'My Care Tickets'}</span>
+              </span>
+              <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${activeTab === 'life_care_enquiries' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                {lifeCareEnquiries.length}
+              </span>
+            </button>
+            {isAdmin && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('medicines')}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between gap-2 ${
+                    activeTab === 'medicines'
+                      ? 'bg-[#007C88] text-white shadow-xs'
+                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Pill className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Medicine Catalog</span>
+                  </span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${activeTab === 'medicines' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                    {medicines.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('access')}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between gap-2 ${
+                    activeTab === 'access'
+                      ? 'bg-[#680858] text-white shadow-xs'
+                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Users className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Doctors &amp; Access</span>
+                  </span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${activeTab === 'access' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                    {users.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('testimonials')}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-left transition-all flex items-center justify-between gap-2 ${
+                    activeTab === 'testimonials'
+                      ? 'bg-[#680858] text-white shadow-xs'
+                      : 'text-[#4A6568] hover:bg-gray-50 hover:text-[#173C4B]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Video className="w-4 h-4 shrink-0" />
+                    <span className="truncate">Video Testimonials</span>
+                  </span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full shrink-0 ${activeTab === 'testimonials' ? 'bg-white/20 text-white' : 'bg-gray-100 text-[#173C4B]'}`}>
+                    {testimonials.length}
+                  </span>
+                </button>
+              </>
+            )}
+          </nav>
+        </aside>
+
+        {/* RIGHT MAIN CONTENT: Top Overview + Full-View Active Section */}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+          {/* Top Dashboard Overview Stats */}
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
+            <Card className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[0.7rem] font-bold uppercase text-[#6B8A8D]">Total Queue</span>
+                <p className="text-2xl font-black text-[#173C4B] mt-1">{stats.totalBookings || 0}</p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#EEF5F6] text-[#173C4B] flex items-center justify-center shrink-0">
+                <ClipboardList className="w-5 h-5" />
+              </div>
+            </Card>
+            <Card className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[0.7rem] font-bold uppercase text-[#680858]">Online Video</span>
+                <p className="text-2xl font-black text-[#680858] mt-1">{stats.onlineBookings || 0}</p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#F5EEF4] text-[#680858] flex items-center justify-center shrink-0">
+                <Video className="w-5 h-5" />
+              </div>
+            </Card>
+            <Card className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[0.7rem] font-bold uppercase text-[#007C88]">Offline OPD</span>
+                <p className="text-2xl font-black text-[#007C88] mt-1">{stats.offlineBookings || 0}</p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#E8F6F8] text-[#007C88] flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+            </Card>
+            <Card className="p-4 flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[0.7rem] font-bold uppercase text-[#4B9B75]">
+                  {isAdmin ? 'Doctor Accounts' : 'Completed'}
+                </span>
+                <p className="text-2xl font-black text-[#4B9B75] mt-1">
+                  {isAdmin ? stats.doctorCount || 0 : stats.completedCount || 0}
+                </p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-[#EDF7F2] text-[#4B9B75] flex items-center justify-center shrink-0">
+                {isAdmin ? <Stethoscope className="w-5 h-5" /> : <CheckCircle2 className="w-5 h-5" />}
+              </div>
+            </Card>
+          </div>
+
+          {error && (
+            <div className="p-3.5 rounded-2xl bg-red-50 border border-red-200 text-xs sm:text-sm text-red-700 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
           {activeTab === 'bookings' ? (
             <div className="space-y-5">
@@ -1245,9 +1283,7 @@ export default function AdminDashboardPage() {
               onRefresh={loadData}
             />
           )}
-            </div>
-          </div>
-        </Container>
+        </main>
       </section>
 
       {/* Clinical Consultation & Digital Prescription (Rx) Modal */}
