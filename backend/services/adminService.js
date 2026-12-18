@@ -255,3 +255,14 @@ export async function deleteMedicine(id) {
   }
   return { deletedId: id }
 }
+
+export async function deleteBooking(idOrRef) {
+  const query = mongoose.isValidObjectId(idOrRef)
+    ? { _id: idOrRef }
+    : { reference: idOrRef }
+  const deleted = await Booking.findOneAndDelete(query)
+  if (!deleted) {
+    throw Object.assign(new Error('Booking not found.'), { statusCode: 404 })
+  }
+  return { deletedId: deleted._id.toString() }
+}

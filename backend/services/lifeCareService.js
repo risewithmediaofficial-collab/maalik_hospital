@@ -657,6 +657,14 @@ export async function updateLifeCareEnquiry(id, { status, remarks, assignedTo },
   return serializeEnquiry(enquiry)
 }
 
+export async function deleteLifeCareEnquiry(id) {
+  const deleted = await LifeCareEnquiry.findByIdAndDelete(id)
+  if (!deleted) {
+    throw createError('Life Care Help enquiry not found.', 404)
+  }
+  return { deletedId: id }
+}
+
 export async function convertEnquiryToBooking(id, payload = {}, actor) {
   const enquiry = await LifeCareEnquiry.findById(id)
   if (!enquiry) {

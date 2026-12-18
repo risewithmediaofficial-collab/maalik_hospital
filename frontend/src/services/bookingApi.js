@@ -127,6 +127,12 @@ export function saveConsultation(bookingIdOrRef, payload) {
   })
 }
 
+export function deleteAdminBooking(bookingIdOrRef) {
+  return requestJson(`/api/admin/bookings/${encodeURIComponent(bookingIdOrRef)}`, {
+    method: 'DELETE',
+  })
+}
+
 export function fetchBlockedSlots() {
   return requestJson('/api/admin/blocked-slots')
 }
@@ -215,6 +221,12 @@ export function updateAdminLifeCareEnquiry(id, payload) {
   return requestJson(`/api/admin/life-care-enquiries/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
+  })
+}
+
+export function deleteAdminLifeCareEnquiry(id) {
+  return requestJson(`/api/admin/life-care-enquiries/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
   })
 }
 

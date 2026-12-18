@@ -21,6 +21,7 @@ import {
 import { Card } from '../ui/index'
 import {
   updateAdminLifeCareEnquiry,
+  deleteAdminLifeCareEnquiry,
   convertAdminEnquiryToBooking,
   fetchAdminLifeCareQuestions,
   createAdminLifeCareQuestion,
@@ -54,6 +55,7 @@ export default function LifeCareEnquiriesTab({
   staffUsers = [],
   isAdmin = true,
   onUpdated,
+  onDeleted,
   onBookingCreated,
 }) {
   const [subTab, setSubTab] = useState('enquiries') // 'enquiries' | 'questions'
@@ -170,6 +172,18 @@ export default function LifeCareEnquiriesTab({
       })
     } finally {
       setConvertingId('')
+    }
+  }
+
+  const handleDeleteEnquiry = async (item) => {
+    if (!window.confirm(`Delete enquiry ${item.ticketId} (${item.name})?`)) return
+    setFeedback({ type: '', text: '' })
+    try {
+      await deleteAdminLifeCareEnquiry(item.id)
+      onDeleted?.(item.id)
+      setFeedback({ type: 'success', text: `Deleted enquiry ${item.ticketId}.` })
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Failed to delete enquiry.' })
     }
   }
 
@@ -562,6 +576,17 @@ export default function LifeCareEnquiriesTab({
                         <ChevronDown className="w-3.5 h-3.5" />
                       )}
                     </button>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteEnquiry(item)}
+                        className="p-2 rounded-full text-red-500 hover:bg-red-50 border border-red-100"
+                        title="Delete enquiry"
+                        aria-label={`Delete enquiry ${item.ticketId}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
 

@@ -35,6 +35,7 @@ import {
   updateAdminUserAccess,
   deleteAdminUser,
   updateBookingStatus,
+  deleteAdminBooking,
   saveConsultation,
   fetchBlockedSlots,
   createBlockedSlot,
@@ -297,6 +298,16 @@ export default function AdminDashboardPage() {
       loadData()
     } catch (err) {
       setError(err.message || 'Could not update booking.')
+    }
+  }
+
+  const handleDeleteBooking = async (booking) => {
+    if (!window.confirm(`Delete booking ${booking.reference} (${booking.patient_name})?`)) return
+    try {
+      await deleteAdminBooking(booking.id)
+      loadData()
+    } catch (err) {
+      setError(err.message || 'Could not delete booking.')
     }
   }
 
@@ -742,6 +753,18 @@ export default function AdminDashboardPage() {
                             >
                               <XCircle className="w-3.5 h-3.5" />
                               <span>Cancel</span>
+                            </button>
+                          )}
+
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteBooking(b)}
+                              className="p-2 rounded-full text-red-500 hover:bg-red-50 border border-red-100"
+                              title="Delete booking"
+                              aria-label={`Delete booking ${b.reference}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>
@@ -1205,6 +1228,9 @@ export default function AdminDashboardPage() {
               staffUsers={users}
               isAdmin={isAdmin}
               onBookingCreated={loadData}
+              onDeleted={(deletedId) =>
+                setLifeCareEnquiries((prev) => prev.filter((item) => item.id !== deletedId))
+              }
               onUpdated={(updated) =>
                 setLifeCareEnquiries((prev) =>
                   prev.map((item) => (item.id === updated.id ? updated : item))

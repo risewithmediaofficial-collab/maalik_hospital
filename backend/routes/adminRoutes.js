@@ -7,6 +7,7 @@ import {
   updateUserAccess,
   deleteUserAccount,
   saveBookingConsultation,
+  deleteBooking,
   listBlockedSlots,
   createBlockedSlot,
   deleteBlockedSlot,
@@ -17,6 +18,7 @@ import {
 import {
   listLifeCareEnquiries,
   updateLifeCareEnquiry,
+  deleteLifeCareEnquiry,
   convertEnquiryToBooking,
   listAllLifeCareQuestions,
   createLifeCareQuestion,
@@ -48,6 +50,15 @@ router.patch('/bookings/:id/consultation', requireRole('admin', 'doctor'), async
   try {
     const booking = await saveBookingConsultation(req.params.id, req.body || {}, req.user)
     res.json({ booking })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.delete('/bookings/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const result = await deleteBooking(req.params.id)
+    res.json(result)
   } catch (err) {
     next(err)
   }
@@ -164,6 +175,15 @@ router.patch('/life-care-enquiries/:id', requireRole('admin', 'doctor'), async (
   try {
     const enquiry = await updateLifeCareEnquiry(req.params.id, req.body || {}, req.user)
     res.json({ enquiry })
+  } catch (err) {
+    next(err)
+  }
+})
+
+router.delete('/life-care-enquiries/:id', requireRole('admin'), async (req, res, next) => {
+  try {
+    const result = await deleteLifeCareEnquiry(req.params.id)
+    res.json(result)
   } catch (err) {
     next(err)
   }
